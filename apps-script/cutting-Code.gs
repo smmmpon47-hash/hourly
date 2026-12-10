@@ -1,0 +1,176 @@
+/**
+ * Apps Script สำหรับ Google Sheet แผนกตัด (แยกจากระบบแผนกเย็บ)
+ * ใช้คู่กับ cutting.html (หน้ากรอก, repo hourly) และหน้า Cutting Dept ใน Dashboard Fac 1 (repo output)
+ *
+ * วิธีติดตั้ง
+ * 1. สร้าง Google Sheet ใหม่ > Extensions > Apps Script > วางโค้ดนี้ทับทั้งหมด > Save
+ * 2. เลือกฟังก์ชัน setup แล้วกด Run หนึ่งครั้ง (ระบบจะสร้างแท็บให้ครบ)
+ * 3. Deploy > New deployment > Web app
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 4. คัดลอก Web app URL ไปใส่ 2 ที่
+ *    - cutting-config.js ใน repo hourly (หน้ากรอก)
+ *    - CUTTING_API_URL ใน index.html ของ repo output (Dashboard Fac 1)
+ *
+ * แท็บในชีต
+ * - Master_LOT     : LOT | Model | Order | Qty  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
+ * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
+ * - Cutting_Send   : ยอดส่งปัก / สกรีน
+ */
+
+const SH_MASTER = 'Master_LOT';
+const SH_OUTPUT = 'Cutting_Output';
+const SH_SEND = 'Cutting_Send';
+
+const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Qty'];
+const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Order', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
+const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Order', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก'];
+
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND]].forEach(([name, head]) => {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(head);
+      sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#ccfbf1');
+      sh.setFrozenRows(1);
+    }
+  });
+  // วันที่เก็บเป็นข้อความ yyyy-MM-dd ไม่ให้ชีตแปลงเป็น Date เอง
+  ss.getSheetByName(SH_OUTPUT).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(SH_SEND).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(SH_MASTER).getRange('A:A').setNumberFormat('@');
+}
+
+/* ---------------- GET ---------------- */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.action === 'getCuttingLot') return json_(findLot_(p.lot));
+    if (p.action === 'getDashboard') return json_(dashboard_(p.from, p.to));
+    return json_({ ok: true, msg: 'Cutting API ready' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  }
+}
+
+/* ---------------- POST ---------------- */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const now = new Date();
+    const who = String(d.updatedBy || '').trim();
+    const date = String(d.date || '').trim();
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+
+    if (d.action === 'CUTTING_OUTPUT') {
+      const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.order || '',
+        Number(r.qty) || 0, r.note || '', who]);
+      append_(SH_OUTPUT, out);
+    } else if (d.action === 'CUTTING_SEND') {
+      const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.order || '',
+        Number(r.embroidery) || 0, Number(r.screen) || 0, who]);
+      append_(SH_SEND, out);
+    } else {
+      return json_({ ok: false, error: 'unknown action' });
+    }
+    return json_({ ok: true, saved: rows.length });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------- helpers ---------------- */
+function norm_(v) { return String(v || '').trim().toUpperCase(); }
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function append_(name, rows) {
+  if (!rows.length) return;
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+function values_(name) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
+}
+
+function dateStr_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(v || '').trim();
+}
+
+function masterMap_() {
+  const map = {};
+  values_(SH_MASTER).forEach(r => {
+    const lot = norm_(r[0]);
+    if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), order: String(r[2] || ''), qty: Number(r[3]) || 0 };
+  });
+  return map;
+}
+
+function findLot_(lot) {
+  const m = masterMap_()[norm_(lot)];
+  return m ? { found: true, model: m.model, order: m.order, qty: m.qty } : { found: false };
+}
+
+/**
+ * ข้อมูลสำหรับ Dashboard
+ * - daily / send : เฉพาะช่วงวันที่ที่เลือก
+ * - lots         : ยอดตัดสะสม "ทั้งหมด" ต่อ LOT เทียบยอดสั่ง (Qty ใน Master_LOT)
+ */
+function dashboard_(from, to) {
+  const inRange = d => (!from || d >= from) && (!to || d <= to);
+  const master = masterMap_();
+  const lots = {};
+  const getLot = (lot, model, order) => lots[lot] || (lots[lot] = {
+    lot: lot,
+    model: (master[lot] && master[lot].model) || model || '',
+    order: (master[lot] && master[lot].order) || order || '',
+    orderQty: (master[lot] && master[lot].qty) || 0,
+    cutAll: 0, cutRange: 0, emb: 0, scr: 0, first: '', last: ''
+  });
+
+  const daily = {};
+  values_(SH_OUTPUT).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[3]), qty = Number(r[6]) || 0;
+    if (!lot) return;
+    const L = getLot(lot, r[4], r[5]);
+    L.cutAll += qty;
+    if (d > L.last) L.last = d;
+    if (d && (!L.first || d < L.first)) L.first = d;
+    if (inRange(d)) {
+      L.cutRange += qty;
+      const t = String(r[2] || '-');
+      daily[d] = daily[d] || { date: d, A: 0, B: 0, other: 0 };
+      if (t === 'A' || t === 'B') daily[d][t] += qty; else daily[d].other += qty;
+    }
+  });
+
+  const send = [];
+  values_(SH_SEND).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[2]);
+    if (!lot) return;
+    const emb = Number(r[5]) || 0, scr = Number(r[6]) || 0;
+    const L = getLot(lot, r[3], r[4]);
+    L.emb += emb; L.scr += scr;
+    if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, order: L.order, emb: emb, scr: scr, by: String(r[7] || '') });
+  });
+
+  return {
+    ok: true,
+    from: from || '', to: to || '',
+    daily: Object.keys(daily).sort().map(k => daily[k]),
+    lots: Object.keys(lots).map(k => lots[k]).sort((a, b) => (b.last || '').localeCompare(a.last || '')),
+    send: send.sort((a, b) => b.date.localeCompare(a.date)),
+    updated: new Date().toISOString()
+  };
+}
