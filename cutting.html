@@ -181,10 +181,11 @@
       const d = lotCache[lot];
       if (d && d.found) {
         subEl.className = 'sub';
-        subEl.textContent = `Model: ${d.model || '-'} • Order: ${d.order || '-'}`;
+        const ship = d.shipment ? d.shipment.split('-').reverse().join('/') : '-';
+        subEl.textContent = `Model: ${d.model || '-'} • Order: ${d.qty ? Number(d.qty).toLocaleString() : '-'} ตัว • Shipment: ${ship}`;
         subEl.dataset.ok = '1';
         subEl.dataset.model = d.model || '';
-        subEl.dataset.order = d.order || '';
+        subEl.dataset.shipment = d.shipment || '';
       } else {
         delete lotCache[lot];
         subEl.className = 'sub miss'; subEl.textContent = 'ไม่พบ LOT นี้ในระบบ';
@@ -284,7 +285,7 @@
 
   function rowLot_(r) {
     const sub = r.querySelector('.sub');
-    return { lot: r.querySelector('.lot-input').value.trim(), ok: sub.dataset.ok === '1', model: sub.dataset.model || '', order: sub.dataset.order || '' };
+    return { lot: r.querySelector('.lot-input').value.trim(), ok: sub.dataset.ok === '1', model: sub.dataset.model || '', shipment: sub.dataset.shipment || '' };
   }
 
   async function saveCut() {
@@ -297,7 +298,7 @@
       if (!l.lot && !qty) continue;
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!(Number(qty) > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
-      rows.push({ lot: l.lot, model: l.model, order: l.order, qty: Number(qty), note: r.querySelector('.note').value.trim() });
+      rows.push({ lot: l.lot, model: l.model, shipment: l.shipment, qty: Number(qty), note: r.querySelector('.note').value.trim() });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
     const ok = await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, updatedBy: reporter_() },
@@ -316,7 +317,7 @@
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!emb && !scr) return setStatus(`ติ๊กปักหรือสกรีนของ LOT ${l.lot}`, false);
       if ((emb && !embQty) || (scr && !scrQty)) return setStatus(`ใส่จำนวนของ LOT ${l.lot}`, false);
-      rows.push({ lot: l.lot, model: l.model, order: l.order, embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
+      rows.push({ lot: l.lot, model: l.model, shipment: l.shipment, embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
     const ok = await post_({ action: 'CUTTING_SEND', date: todayISO_(), rows, updatedBy: reporter_() },

@@ -13,7 +13,7 @@
  *    - CUTTING_API_URL ใน index.html ของ repo output (Dashboard Fac 1)
  *
  * แท็บในชีต
- * - Master_LOT     : LOT | Model | Order | Qty  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
+ * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง)  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
  */
@@ -22,16 +22,16 @@ const SH_MASTER = 'Master_LOT';
 const SH_OUTPUT = 'Cutting_Output';
 const SH_SEND = 'Cutting_Send';
 
-const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Qty'];
-const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Order', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
-const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Order', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก'];
+const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
+const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
+const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก'];
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
   [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND]].forEach(([name, head]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
-    if (sh.getLastRow() === 0) {
-      sh.appendRow(head);
+    if (sh.getLastRow() === 0 || name !== SH_MASTER) {
+      sh.getRange(1, 1, 1, head.length).setValues([head]);
       sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#ccfbf1');
       sh.setFrozenRows(1);
     }
@@ -66,11 +66,11 @@ function doPost(e) {
     const rows = Array.isArray(d.rows) ? d.rows : [];
 
     if (d.action === 'CUTTING_OUTPUT') {
-      const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.order || '',
+      const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.qty) || 0, r.note || '', who]);
       append_(SH_OUTPUT, out);
     } else if (d.action === 'CUTTING_SEND') {
-      const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.order || '',
+      const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.embroidery) || 0, Number(r.screen) || 0, who]);
       append_(SH_SEND, out);
     } else {
@@ -112,29 +112,30 @@ function masterMap_() {
   const map = {};
   values_(SH_MASTER).forEach(r => {
     const lot = norm_(r[0]);
-    if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), order: String(r[2] || ''), qty: Number(r[3]) || 0 };
+    // C = Order (ยอดสั่ง เป็นตัวเลข), D = Shipment (วันส่ง)
+    if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), qty: Number(String(r[2]).replace(/,/g, '')) || 0, shipment: dateStr_(r[3]) };
   });
   return map;
 }
 
 function findLot_(lot) {
   const m = masterMap_()[norm_(lot)];
-  return m ? { found: true, model: m.model, order: m.order, qty: m.qty } : { found: false };
+  return m ? { found: true, model: m.model, qty: m.qty, shipment: m.shipment } : { found: false };
 }
 
 /**
  * ข้อมูลสำหรับ Dashboard
  * - daily / send : เฉพาะช่วงวันที่ที่เลือก
- * - lots         : ยอดตัดสะสม "ทั้งหมด" ต่อ LOT เทียบยอดสั่ง (Qty ใน Master_LOT)
+ * - lots         : ยอดตัดสะสม "ทั้งหมด" ต่อ LOT เทียบยอดสั่ง (Order ใน Master_LOT)
  */
 function dashboard_(from, to) {
   const inRange = d => (!from || d >= from) && (!to || d <= to);
   const master = masterMap_();
   const lots = {};
-  const getLot = (lot, model, order) => lots[lot] || (lots[lot] = {
+  const getLot = (lot, model, shipment) => lots[lot] || (lots[lot] = {
     lot: lot,
     model: (master[lot] && master[lot].model) || model || '',
-    order: (master[lot] && master[lot].order) || order || '',
+    shipment: (master[lot] && master[lot].shipment) || dateStr_(shipment) || '',
     orderQty: (master[lot] && master[lot].qty) || 0,
     cutAll: 0, cutRange: 0, emb: 0, scr: 0, first: '', last: ''
   });
@@ -162,7 +163,7 @@ function dashboard_(from, to) {
     const emb = Number(r[5]) || 0, scr = Number(r[6]) || 0;
     const L = getLot(lot, r[3], r[4]);
     L.emb += emb; L.scr += scr;
-    if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, order: L.order, emb: emb, scr: scr, by: String(r[7] || '') });
+    if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, emb: emb, scr: scr, by: String(r[7] || '') });
   });
 
   return {
