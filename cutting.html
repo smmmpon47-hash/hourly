@@ -10,75 +10,72 @@
   <script src="cutting-config.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
-    body {
-      background-color: #1e3a3f;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px 15px;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      color: #0f172a;
-    }
-    .card {
-      background: #fff;
-      padding: 24px 22px;
-      border-radius: 24px;
-      width: 100%;
-      max-width: 450px;
-      box-shadow: 0 20px 40px rgba(0,0,0,.25);
-    }
+    body { background-color: #1e3a3f; min-height: 100vh; margin: 0; padding: 20px 15px; display: flex; justify-content: center; align-items: flex-start; color: #0f172a; }
+    .card { background: #fff; padding: 24px 22px; border-radius: 24px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
     .header-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
     .header-title { font-size: 1.55rem; font-weight: 700; color: #0d9488; margin: 0; }
     .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
-    .user-banner { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; padding: 8px 14px; font-size: .88rem; color: #166534; font-weight: 600; text-align: center; }
+
+    .form-group { margin-bottom: 18px; }
+    label.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
+    select, input[type=text], input[type=number] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
+    select:focus, input:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
 
     .prod-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
     .prod-tab-btn { border: 0; background: transparent; color: #64748b; font-size: .95rem; font-weight: 700; padding: 11px 8px; border-radius: 11px; cursor: pointer; min-height: 44px; }
     .prod-tab-btn.active { background: #fff; color: #0f766e; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
-    .prod-page { display: none; flex-direction: column; gap: 16px; }
-    .prod-page.active { display: flex; }
+    .prod-page { display: none; }
+    .prod-page.active { display: block; }
 
-    .info-banner { background: #e0f2fe; border-radius: 14px; padding: 10px 14px; font-size: .9rem; color: #0369a1; font-weight: 600; }
-    label.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
-    .lbl-s { display: block; margin: 0 0 5px 2px; font-size: .78rem; font-weight: 700; color: #64748b; }
-    .section-title { font-size: 1rem; font-weight: 600; color: #334155; }
+    .info-banner { background: #e0f2fe; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: .95rem; color: #0369a1; font-weight: 600; }
+    .section-title { font-size: 1rem; font-weight: 600; color: #334155; margin-bottom: 12px; }
 
-    select, input[type=text], input[type=number] {
-      width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px;
-      font-size: 1.05rem; outline: none; background: #fff; color: #0f172a;
-    }
-    select:focus, input:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
-    input:disabled { background: #f1f5f9; color: #94a3b8; }
-    .num { text-align: center; font-weight: 700; }
-
-    .lot-card { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; gap: 10px; align-items: flex-end; }
-    .row > .grow { flex: 1; min-width: 0; }
-    .w-qty { width: 110px; flex: none; }
-    .sub { font-size: .8rem; font-weight: 600; color: #0d9488; padding-left: 4px; min-height: 18px; }
-    .sub.miss { color: #b45309; }
-    .note-input { font-size: .9rem !important; padding: 10px 12px !important; }
-    .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: 92px; flex: none; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
+    /* ===== แถว LOT: จัดแบบเดียวกับช่องรายชั่วโมงของหน้า hourly ===== */
+    .slot-row { display: grid; grid-template-columns: minmax(84px, .8fr) minmax(0, 1.3fr) minmax(76px, .7fr); gap: 7px; width: 100%; align-items: start; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed #e2e8f0; }
+    .slot-row:last-child { border-bottom: 0; }
+    .send-row .slot-no { grid-row: span 4; }
+    .slot-no { grid-row: span 3; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 9px 5px 7px; text-align: center; font-size: .85rem; font-weight: 700; color: #334155; }
+    .slot-del-btn { width: 100%; margin-top: 7px; padding: 6px 4px; border-radius: 9px; border: 1.4px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: .72rem; font-weight: 700; cursor: pointer; min-height: 32px; }
+    .slot-lot-container { min-width: 0; display: flex; flex-direction: column; }
+    .slot-lot-input { text-align: center; font-weight: 700; font-size: .95rem !important; padding: 11px 6px !important; background: #f8fafc !important; }
+    .slot-lot-input.found { background: #f0fdfa !important; border-color: #99f6e4; color: #0f766e; }
+    .model-subtext { font-size: .72rem; color: #0d9488; font-weight: 600; margin-top: 4px; padding-left: 4px; min-height: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+    .model-subtext.miss { color: #b45309; }
+    .slot-input { min-width: 0; padding: 11px 4px !important; text-align: center; font-weight: 700; font-size: 1.1rem !important; }
+    .slot-input.order-over { border-color: #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important; }
+    .slot-input.order-full { background: #f1f5f9 !important; color: #94a3b8 !important; cursor: not-allowed; }
+    .slot-input:disabled { background: #f1f5f9; color: #94a3b8; }
+    .slot-order-text { grid-column: 2 / 4; min-width: 0; margin-top: -3px; font-size: .74rem; font-weight: 700; color: #64748b; line-height: 1.3; overflow-wrap: anywhere; }
+    .slot-order-text:empty { display: none; }
+    .slot-order-text.warn { color: #b45309; }
+    .slot-order-text.error { color: #dc2626; }
+    .slot-remark-wrap { grid-column: 2 / 4; min-width: 0; }
+    .slot-problem-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px; font-size: .8rem; font-weight: 700; color: #64748b; cursor: pointer; user-select: none; }
+    .slot-problem-check { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; cursor: pointer; flex: none; }
+    .slot-problem-check:checked + span { color: #0f766e; }
+    .slot-remark-field { width: 100%; padding: 9px 10px !important; border: 1.5px solid #cbd5e1; border-radius: 11px !important; font-size: .82rem !important; color: #334155 !important; }
+    .slot-remark-field[hidden] { display: none; }
+    .send-line { grid-column: 2 / 4; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 7px; align-items: center; }
+    .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
     .chk input { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; }
-    .btn-del { border: 0; background: #fef2f2; color: #b91c1c; font-size: .85rem; font-weight: 700; border-radius: 11px; padding: 0 12px; min-height: 44px; cursor: pointer; }
-    .btn-add { min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; }
 
-    .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
+    .btn-add { width: 100%; min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
+    .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
     .sum-box.split { justify-content: space-around; }
     .sum-val { min-width: 95px; text-align: center; background: #fff; font-weight: 700; color: #0d9488; border: 2px solid #0d9488; padding: 6px; border-radius: 10px; font-size: 1.15rem; }
     .sum-box strong { color: #0d9488; font-size: 1.15rem; }
     .btn-submit { width: 100%; padding: 15px; background: #0d9488; color: #fff; border: 0; border-radius: 16px; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,.35); }
     .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
-
-    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; }
+    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
     .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
     .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 
     @media (max-width: 380px) {
       .card { padding: 20px 14px; }
       .header-title { font-size: 1.3rem; }
-      .w-qty { width: 92px; }
+      .slot-row { grid-template-columns: minmax(70px, .75fr) minmax(0, 1.25fr) 66px; gap: 5px; }
+      .model-subtext { font-size: .66rem; }
+      .send-line { grid-template-columns: 80px minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -88,7 +85,8 @@
     <h2 class="header-title">บันทึกยอดแผนกตัด</h2>
     <div class="date-badge" id="dateBadge">--/--/----</div>
   </div>
-  <div>
+
+  <div class="form-group">
     <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
     <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
   </div>
@@ -100,8 +98,8 @@
 
   <!-- แท็บ 1: ยอดตัด -->
   <div class="prod-page active" id="pageCut">
-    <div class="info-banner">กรอกวันละครั้งตอนเย็น • 1 กล่องต่อ 1 LOT</div>
-    <div>
+    <div class="info-banner">กรอกวันละครั้งตอนเย็น • ยอดตัดรวมทุกครั้งจะเกิน Order ของ LOT ไม่ได้</div>
+    <div class="form-group">
       <label class="lbl" for="table">โต๊ะตัด</label>
       <select id="table">
         <option value="">-- เลือกโต๊ะ --</option>
@@ -110,7 +108,7 @@
       </select>
     </div>
     <div class="section-title">ยอดที่ตัดได้วันนี้</div>
-    <div id="cutList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div id="cutList"></div>
     <button type="button" class="btn-add" onclick="addCutRow()">+ เพิ่ม LOT</button>
     <div class="sum-box">
       <span>ยอดรวมที่กรอก</span>
@@ -123,7 +121,7 @@
   <!-- แท็บ 2: ส่งปัก / สกรีน -->
   <div class="prod-page" id="pageSend">
     <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนที่ส่ง</div>
-    <div id="sendList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div id="sendList"></div>
     <button type="button" class="btn-add" onclick="addSendRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
       <span>ปัก <strong id="embTotal">0</strong></span>
@@ -137,9 +135,11 @@
 
 <script>
   const SCRIPT_URL = window.CUTTING_SCRIPT_URL || "";
-  const lotCache = {};
+  const lotInfo = {};          // LOT → { found, model, qty, shipment, cutDone }
+  const fmt = n => (Number(n) || 0).toLocaleString();
+  const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  /* ---------- เริ่มต้น ---------- */
   function todayISO_() {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -150,108 +150,179 @@
   const reporterEl = document.getElementById('reporter');
   try { reporterEl.value = localStorage.getItem('cutting.reporter') || ''; } catch (e) {}
   reporterEl.addEventListener('change', () => { try { localStorage.setItem('cutting.reporter', reporterEl.value.trim()); } catch (e) {} });
-  function reporter_() { return reporterEl.value.trim(); }
+  const reporter_ = () => reporterEl.value.trim();
 
   function switchTab(t) {
-    document.getElementById('tabCut').classList.toggle('active', t === 'cut');
-    document.getElementById('tabSend').classList.toggle('active', t === 'send');
-    document.getElementById('pageCut').classList.toggle('active', t === 'cut');
-    document.getElementById('pageSend').classList.toggle('active', t === 'send');
+    ['Cut', 'Send'].forEach(k => {
+      const on = t === k.toLowerCase();
+      document.getElementById('tab' + k).classList.toggle('active', on);
+      document.getElementById('page' + k).classList.toggle('active', on);
+    });
     setStatus('');
   }
-
   function setStatus(msg, ok) {
     const s = document.getElementById('status');
     s.className = 'status' + (msg ? (ok ? ' ok' : ' err') : '');
     s.textContent = msg || '';
   }
+  const urlReady_ = () => SCRIPT_URL && SCRIPT_URL.indexOf('http') === 0;
 
-  /* ---------- ดึง Model / Order จาก LOT ---------- */
-  async function lookupLot(input, subEl) {
-    const lot = input.value.trim().toUpperCase();
-    input.value = lot;
-    subEl.dataset.ok = '';
-    if (!lot) { subEl.className = 'sub miss'; subEl.textContent = 'กรอก LOT แล้ว Model / Order จะขึ้นเอง'; return; }
-    subEl.className = 'sub'; subEl.textContent = 'กำลังค้นหา LOT...';
-    try {
-      if (!lotCache[lot]) {
-        const res = await fetch(`${SCRIPT_URL}?action=getCuttingLot&lot=${encodeURIComponent(lot)}&_=${Date.now()}`, { cache: 'no-store' });
-        lotCache[lot] = await res.json();
-      }
-      const d = lotCache[lot];
-      if (d && d.found) {
-        subEl.className = 'sub';
-        const ship = d.shipment ? d.shipment.split('-').reverse().join('/') : '-';
-        subEl.textContent = `Model: ${d.model || '-'} • Order: ${d.qty ? Number(d.qty).toLocaleString() : '-'} ตัว • Shipment: ${ship}`;
-        subEl.dataset.ok = '1';
-        subEl.dataset.model = d.model || '';
-        subEl.dataset.shipment = d.shipment || '';
-      } else {
-        delete lotCache[lot];
-        subEl.className = 'sub miss'; subEl.textContent = 'ไม่พบ LOT นี้ในระบบ';
-      }
-    } catch (e) {
-      subEl.className = 'sub miss'; subEl.textContent = 'ดึงข้อมูล LOT ไม่ได้ ตรวจเน็ตแล้วลองใหม่';
-    }
+  /* ---------- ดึงข้อมูล LOT (Model / Order / Shipment / ตัดไปแล้ว) ---------- */
+  async function fetchLot_(lot) {
+    const res = await fetch(`${SCRIPT_URL}?action=getCuttingLot&lot=${encodeURIComponent(lot)}&_=${Date.now()}`, { cache: 'no-store' });
+    const d = await res.json();
+    lotInfo[lot] = d;
+    return d;
   }
 
-  function lotField_(card) {
-    const input = card.querySelector('.lot-input');
-    const sub = card.querySelector('.sub');
-    input.addEventListener('change', () => lookupLot(input, sub));
-    return { input, sub };
+  async function onLotChange_(row) {
+    const input = row.querySelector('.lot-input');
+    const lot = input.value.trim().toUpperCase();
+    input.value = lot;
+    row.dataset.lot = lot;
+    if (lot && !lotInfo[lot] && urlReady_()) {
+      row.querySelector('.model-subtext').className = 'model-subtext';
+      row.querySelector('.model-subtext').textContent = 'กำลังค้นหา LOT...';
+      try { await fetchLot_(lot); } catch (e) { lotInfo[lot] = { error: true }; }
+    }
+    refreshRows_();
+  }
+
+  // อัปเดตข้อความ Model และยอดคงเหลือของทุกแถว
+  // ยอดเหลือ = Order − ตัดไปแล้ว (บันทึกในชีต) − ยอดที่กรอกในแถวก่อนหน้าของ LOT เดียวกัน
+  function refreshRows_() {
+    let firstError = '';
+    const usedInForm = {};
+    document.querySelectorAll('.slot-row').forEach(row => {
+      const isCut = row.classList.contains('cut-row');
+      const lot = row.dataset.lot || '';
+      const d = lot ? lotInfo[lot] : null;
+      const input = row.querySelector('.lot-input');
+      const sub = row.querySelector('.model-subtext');
+      const orderEl = row.querySelector('.slot-order-text');
+      input.classList.toggle('found', !!(d && d.found));
+
+      if (!lot) { sub.className = 'model-subtext miss'; sub.textContent = 'กรอก LOT แล้ว Model จะขึ้นเอง'; }
+      else if (!d) { sub.className = 'model-subtext'; sub.textContent = 'กำลังค้นหา LOT...'; }
+      else if (d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; }
+      else if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; }
+      else { sub.className = 'model-subtext'; sub.textContent = `${d.model || '-'} • Ship ${dmy(d.shipment)}`; }
+
+      if (!isCut) {
+        orderEl.className = 'slot-order-text';
+        orderEl.textContent = d && d.found ? `ตัดแล้ว ${fmt(d.cutDone)} / Order ${d.qty ? fmt(d.qty) : '-'} ตัว` : '';
+        return;
+      }
+
+      const qtyEl = row.querySelector('.qty');
+      const val = Number(qtyEl.value) || 0;
+      qtyEl.classList.remove('order-over', 'order-full');
+      if (qtyEl.dataset.locked === '1') { qtyEl.disabled = false; qtyEl.placeholder = '0'; delete qtyEl.dataset.locked; }
+      orderEl.className = 'slot-order-text';
+      orderEl.textContent = '';
+      if (!d || !d.found) return;
+
+      const order = Number(d.qty) || 0;
+      if (!order) { orderEl.classList.add('warn'); orderEl.textContent = 'ไม่มียอด Order ใน Master_LOT จึงไม่ได้ล็อกยอด'; return; }
+      const used = (Number(d.cutDone) || 0) + (usedInForm[lot] || 0);
+      const remain = order - used;
+      usedInForm[lot] = (usedInForm[lot] || 0) + Math.min(val, Math.max(remain, 0)); // แถวที่เกินนับแค่ส่วนที่ยังเหลือ
+
+      if (remain <= 0 && !val) {
+        qtyEl.value = ''; qtyEl.disabled = true; qtyEl.placeholder = 'ครบ'; qtyEl.dataset.locked = '1';
+        qtyEl.classList.add('order-full');
+        orderEl.textContent = `ตัดครบ Order ${fmt(order)} ตัวแล้ว`;
+      } else if (val > remain) {
+        qtyEl.classList.add('order-over');
+        orderEl.classList.add('error');
+        orderEl.textContent = `เกิน! Order ${fmt(order)} • ตัดแล้ว ${fmt(used)} • กรอกได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว`;
+        if (!firstError) firstError = `LOT ${lot} กรอกได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว`;
+      } else {
+        const left = remain - val;
+        if (left <= order * 0.05) orderEl.classList.add('warn');
+        orderEl.textContent = `Order ${fmt(order)} • ตัดแล้ว ${fmt(used)} • เหลือ ${fmt(remain)}${val ? ' → หลังกรอกเหลือ ' + fmt(left) : ''}`;
+      }
+    });
+    calcCut(); calcSend();
+    return firstError;
+  }
+
+  function renumber_(listId) {
+    document.querySelectorAll('#' + listId + ' .slot-no-label').forEach((el, i) => el.textContent = 'LOT ' + (i + 1));
+  }
+
+  function remarkHtml_() {
+    return `<div class="slot-remark-wrap">
+        <label class="slot-problem-toggle"><input type="checkbox" class="slot-problem-check"><span>หมายเหตุ</span></label>
+        <input type="text" class="slot-remark-field note" maxlength="150" placeholder="รายละเอียด" hidden>
+      </div>`;
   }
 
   /* ---------- แท็บ 1: ยอดตัด ---------- */
   function addCutRow() {
-    const card = document.createElement('div');
-    card.className = 'lot-card cut-row';
-    card.innerHTML = `
-      <div class="row">
-        <label class="grow"><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input" placeholder="เช่น L2612-001" autocomplete="off"></label>
-        <label class="w-qty"><span class="lbl-s">ยอดตัด (ตัว)</span><input type="number" class="qty num" min="0" inputmode="numeric"></label>
+    const row = document.createElement('div');
+    row.className = 'slot-row cut-row';
+    row.innerHTML = `
+      <div class="slot-no"><span class="slot-no-label"></span><button type="button" class="slot-del-btn">ลบ</button></div>
+      <div class="slot-lot-container">
+        <input type="text" class="lot-input slot-lot-input" placeholder="เลข LOT" inputmode="numeric" autocomplete="off" aria-label="เลข LOT">
+        <div class="model-subtext"></div>
       </div>
-      <div class="sub miss">กรอก LOT แล้ว Model / Order จะขึ้นเอง</div>
-      <div class="row">
-        <label class="grow"><span class="lbl-s">หมายเหตุ</span><input type="text" class="note note-input"></label>
-        <button type="button" class="btn-del" aria-label="ลบ LOT นี้">ลบ</button>
-      </div>`;
-    lotField_(card);
-    card.querySelector('.qty').addEventListener('input', calcCut);
-    card.querySelector('.btn-del').onclick = () => { card.remove(); calcCut(); };
-    document.getElementById('cutList').appendChild(card);
+      <input type="number" class="qty slot-input" min="0" inputmode="numeric" placeholder="0" aria-label="ยอดตัด (ตัว)">
+      <div class="slot-order-text"></div>
+      ${remarkHtml_()}`;
+    bindRow_(row);
+    row.querySelector('.qty').addEventListener('input', refreshRows_);
+    document.getElementById('cutList').appendChild(row);
+    renumber_('cutList'); refreshRows_();
+  }
+
+  function bindRow_(row) {
+    const lotEl = row.querySelector('.lot-input');
+    lotEl.addEventListener('change', () => onLotChange_(row));
+    lotEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lotEl.blur(); } });
+    const chk = row.querySelector('.slot-problem-check');
+    if (chk) chk.addEventListener('change', () => {
+      const f = row.querySelector('.note'); f.hidden = !chk.checked; if (chk.checked) f.focus(); else f.value = '';
+    });
+    row.querySelector('.slot-del-btn').onclick = () => {
+      const list = row.parentElement.id; row.remove(); renumber_(list); refreshRows_();
+    };
   }
 
   function calcCut() {
     let t = 0;
     document.querySelectorAll('.cut-row .qty').forEach(i => t += Number(i.value) || 0);
-    document.getElementById('cutTotal').textContent = t.toLocaleString();
+    document.getElementById('cutTotal').textContent = fmt(t);
   }
 
   /* ---------- แท็บ 2: ส่งปัก / สกรีน ---------- */
   function addSendRow() {
-    const card = document.createElement('div');
-    card.className = 'lot-card send-row';
-    card.innerHTML = `
-      <label><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input" placeholder="เช่น L2612-001" autocomplete="off"></label>
-      <div class="sub miss">กรอก LOT แล้ว Model / Order จะขึ้นเอง</div>
-      <div class="row" style="align-items:center">
+    const row = document.createElement('div');
+    row.className = 'slot-row send-row';
+    row.innerHTML = `
+      <div class="slot-no"><span class="slot-no-label"></span><button type="button" class="slot-del-btn">ลบ</button></div>
+      <div class="slot-lot-container" style="grid-column: 2 / 4">
+        <input type="text" class="lot-input slot-lot-input" placeholder="เลข LOT" inputmode="numeric" autocomplete="off" aria-label="เลข LOT">
+        <div class="model-subtext"></div>
+      </div>
+      <div class="slot-order-text"></div>
+      <div class="send-line">
         <label class="chk"><input type="checkbox" class="emb"><span>ปัก</span></label>
-        <input type="number" class="emb-qty num" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งปัก" disabled>
+        <input type="number" class="emb-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งปัก" disabled>
       </div>
-      <div class="row" style="align-items:center">
+      <div class="send-line">
         <label class="chk"><input type="checkbox" class="scr"><span>สกรีน</span></label>
-        <input type="number" class="scr-qty num" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งสกรีน" disabled>
-      </div>
-      <button type="button" class="btn-del" style="align-self:flex-end">ลบ LOT นี้</button>`;
-    lotField_(card);
+        <input type="number" class="scr-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งสกรีน" disabled>
+      </div>`;
+    bindRow_(row);
     [['.emb', '.emb-qty'], ['.scr', '.scr-qty']].forEach(([c, q]) => {
-      const box = card.querySelector(c), qty = card.querySelector(q);
+      const box = row.querySelector(c), qty = row.querySelector(q);
       box.addEventListener('change', () => { qty.disabled = !box.checked; if (!box.checked) qty.value = ''; else qty.focus(); calcSend(); });
       qty.addEventListener('input', calcSend);
     });
-    card.querySelector('.btn-del').onclick = () => { card.remove(); calcSend(); };
-    document.getElementById('sendList').appendChild(card);
+    document.getElementById('sendList').appendChild(row);
+    renumber_('sendList'); refreshRows_();
   }
 
   function calcSend() {
@@ -260,73 +331,91 @@
       if (r.querySelector('.emb').checked) e += Number(r.querySelector('.emb-qty').value) || 0;
       if (r.querySelector('.scr').checked) s += Number(r.querySelector('.scr-qty').value) || 0;
     });
-    document.getElementById('embTotal').textContent = e.toLocaleString();
-    document.getElementById('scrTotal').textContent = s.toLocaleString();
+    document.getElementById('embTotal').textContent = fmt(e);
+    document.getElementById('scrTotal').textContent = fmt(s);
   }
 
   /* ---------- บันทึก ---------- */
-  async function post_(payload, btn, label) {
-    if (!SCRIPT_URL || SCRIPT_URL.indexOf('http') !== 0) { setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false); return false; }
-    btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
-    try {
-      await fetch(SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
-      });
-      return true;
-    } catch (e) {
-      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
-      return false;
-    } finally {
-      btn.disabled = false; btn.textContent = label;
-    }
+  async function post_(payload) {
+    await fetch(SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
   }
 
-  function rowLot_(r) {
-    const sub = r.querySelector('.sub');
-    return { lot: r.querySelector('.lot-input').value.trim(), ok: sub.dataset.ok === '1', model: sub.dataset.model || '', shipment: sub.dataset.shipment || '' };
+  function lotOf_(r) {
+    const lot = r.dataset.lot || '', d = lot ? lotInfo[lot] : null;
+    return { lot, d, ok: !!(d && d.found) };
   }
 
   async function saveCut() {
+    const btn = document.getElementById('btnSaveCut');
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
     if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
     const table = document.getElementById('table').value;
     if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
-    const rows = [];
-    for (const r of document.querySelectorAll('.cut-row')) {
-      const l = rowLot_(r), qty = r.querySelector('.qty').value;
-      if (!l.lot && !qty) continue;
+
+    const rowsEl = Array.from(document.querySelectorAll('.cut-row')).filter(r => r.dataset.lot || r.querySelector('.qty').value);
+    if (!rowsEl.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
+    for (const r of rowsEl) {
+      const l = lotOf_(r), qty = Number(r.querySelector('.qty').value) || 0;
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
-      if (!(Number(qty) > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
-      rows.push({ lot: l.lot, model: l.model, shipment: l.shipment, qty: Number(qty), note: r.querySelector('.note').value.trim() });
+      if (!(qty > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
     }
-    if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
-    const ok = await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, updatedBy: reporter_() },
-      document.getElementById('btnSaveCut'), 'บันทึกยอดตัด');
-    if (ok) { setStatus(`บันทึกยอดตัดแล้ว ${rows.length} LOT`, true); resetCut(); }
+
+    btn.disabled = true; btn.textContent = 'กำลังตรวจยอดล่าสุด...';
+    try {
+      // ดึงยอดตัดล่าสุดอีกครั้งก่อนบันทึก กันกรณีมีคนอื่นเพิ่งบันทึก LOT เดียวกัน
+      const lots = Array.from(new Set(rowsEl.map(r => r.dataset.lot)));
+      await Promise.all(lots.map(fetchLot_));
+      const err = refreshRows_();
+      if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
+
+      const rows = rowsEl.map(r => {
+        const d = lotInfo[r.dataset.lot];
+        return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '',
+          qty: Number(r.querySelector('.qty').value) || 0, note: r.querySelector('.note').value.trim() };
+      });
+      btn.textContent = 'กำลังบันทึก...';
+      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, updatedBy: reporter_() });
+      rows.forEach(x => { delete lotInfo[x.lot]; });
+      setStatus(`บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว`, true);
+      document.getElementById('cutList').innerHTML = ''; addCutRow();
+    } catch (e) {
+      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
+    } finally {
+      btn.disabled = false; btn.textContent = 'บันทึกยอดตัด';
+    }
   }
 
   async function saveSend() {
+    const btn = document.getElementById('btnSaveSend');
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
     if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
     const rows = [];
     for (const r of document.querySelectorAll('.send-row')) {
-      const l = rowLot_(r);
+      const l = lotOf_(r);
       const emb = r.querySelector('.emb').checked, scr = r.querySelector('.scr').checked;
       const embQty = Number(r.querySelector('.emb-qty').value) || 0, scrQty = Number(r.querySelector('.scr-qty').value) || 0;
       if (!l.lot && !emb && !scr) continue;
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!emb && !scr) return setStatus(`ติ๊กปักหรือสกรีนของ LOT ${l.lot}`, false);
       if ((emb && !embQty) || (scr && !scrQty)) return setStatus(`ใส่จำนวนของ LOT ${l.lot}`, false);
-      rows.push({ lot: l.lot, model: l.model, shipment: l.shipment, embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
+      rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '', embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
-    const ok = await post_({ action: 'CUTTING_SEND', date: todayISO_(), rows, updatedBy: reporter_() },
-      document.getElementById('btnSaveSend'), 'บันทึกส่งปัก / สกรีน');
-    if (ok) { setStatus(`บันทึกส่งปัก / สกรีนแล้ว ${rows.length} LOT`, true); resetSend(); }
+    btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+    try {
+      await post_({ action: 'CUTTING_SEND', date: todayISO_(), rows, updatedBy: reporter_() });
+      setStatus(`บันทึกส่งปัก / สกรีนแล้ว ${rows.length} LOT`, true);
+      document.getElementById('sendList').innerHTML = ''; addSendRow();
+    } catch (e) {
+      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
+    } finally {
+      btn.disabled = false; btn.textContent = 'บันทึกส่งปัก / สกรีน';
+    }
   }
-
-  function resetCut() { document.getElementById('cutList').innerHTML = ''; addCutRow(); calcCut(); }
-  function resetSend() { document.getElementById('sendList').innerHTML = ''; addSendRow(); calcSend(); }
 
   addCutRow();
   addSendRow();

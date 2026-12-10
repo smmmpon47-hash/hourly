@@ -119,8 +119,13 @@ function masterMap_() {
 }
 
 function findLot_(lot) {
-  const m = masterMap_()[norm_(lot)];
-  return m ? { found: true, model: m.model, qty: m.qty, shipment: m.shipment } : { found: false };
+  const key = norm_(lot);
+  const m = masterMap_()[key];
+  if (!m) return { found: false };
+  // ยอดตัดที่บันทึกไปแล้วทั้งหมดของ LOT นี้ (ใช้ล็อกไม่ให้กรอกเกิน Order)
+  let cutDone = 0;
+  values_(SH_OUTPUT).forEach(r => { if (norm_(r[3]) === key) cutDone += Number(r[6]) || 0; });
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone };
 }
 
 /**
