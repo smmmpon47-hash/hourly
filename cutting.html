@@ -53,6 +53,12 @@
     .slot-del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 14px; min-height: 44px; cursor: pointer; }
     .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: 96px; flex: none; font-size: 1.05rem; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
     .chk input { width: 22px; height: 22px; margin: 0; accent-color: #0d9488; }
+    /* เลือกร้านที่ส่ง (ขึ้นเมื่อติ๊กปัก / สกรีน) */
+    .vendor-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -2px 0 4px 30px; }
+    .vendor-pick[hidden] { display: none; }
+    .vchip { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1.8px solid #cbd5e1; border-radius: 12px; background: #fff; font-size: 1rem; font-weight: 700; color: #475569; cursor: pointer; padding: 0 8px; }
+    .vchip input { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; }
+    .vchip:has(input:checked) { border-color: #0d9488; background: #f0fdfa; color: #0f766e; box-shadow: 0 0 0 3px rgba(13,148,136,.15); }
 
     .btn-add { width: 100%; min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
     .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
@@ -134,6 +140,8 @@
 
 <script>
   const SCRIPT_URL = window.CUTTING_SCRIPT_URL || "";
+  const VENDORS = ["GAP", "อนันตจักร"];   // ร้านที่ส่งปัก / สกรีน (เพิ่มร้านได้ที่นี่)
+  let sendSeq = 0;
   const lotInfo = {};          // LOT → { found, model, qty, shipment, cutDone }
   const fmt = n => (Number(n) || 0).toLocaleString();
   const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
@@ -292,6 +300,14 @@
   }
 
   /* ---------- แท็บ 2: ส่งปัก / สกรีน ---------- */
+  function vendorHtml_(kind, label) {
+    const name = kind + '-v-' + (++sendSeq);
+    return `<div class="vendor-pick ${kind}-vendor" role="radiogroup" aria-label="${label}" hidden>` +
+      VENDORS.map(v => `<label class="vchip"><input type="radio" name="${name}" value="${escH(v)}"><span>${escH(v)}</span></label>`).join('') +
+      `</div>`;
+  }
+  const vendorOf_ = (row, kind) => { const c = row.querySelector('.' + kind + '-vendor input:checked'); return c ? c.value : ''; };
+
   function addSendRow() {
     const row = document.createElement('div');
     row.className = 'slot-row send-row';
@@ -303,15 +319,22 @@
         <label class="chk"><input type="checkbox" class="emb"><span>ปัก</span></label>
         <input type="number" class="emb-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งปัก" disabled>
       </div>
+      ${vendorHtml_('emb', 'ร้านปัก')}
       <div class="row" style="align-items:center">
         <label class="chk"><input type="checkbox" class="scr"><span>สกรีน</span></label>
         <input type="number" class="scr-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งสกรีน" disabled>
       </div>
+      ${vendorHtml_('scr', 'ร้านสกรีน')}
       <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
     bindRow_(row);
     [['.emb', '.emb-qty'], ['.scr', '.scr-qty']].forEach(([c, q]) => {
       const box = row.querySelector(c), qty = row.querySelector(q);
-      box.addEventListener('change', () => { qty.disabled = !box.checked; if (!box.checked) qty.value = ''; else qty.focus(); calcSend(); });
+      const pick = row.querySelector(c + '-vendor');
+      box.addEventListener('change', () => {
+        qty.disabled = !box.checked; pick.hidden = !box.checked;
+        if (!box.checked) { qty.value = ''; pick.querySelectorAll('input').forEach(i => i.checked = false); } else qty.focus();
+        calcSend();
+      });
       qty.addEventListener('input', calcSend);
     });
     document.getElementById('sendList').appendChild(row);
@@ -419,7 +442,11 @@
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!emb && !scr) return setStatus(`ติ๊กปักหรือสกรีนของ LOT ${l.lot}`, false);
       if ((emb && !embQty) || (scr && !scrQty)) return setStatus(`ใส่จำนวนของ LOT ${l.lot}`, false);
-      rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '', embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
+      const embV = emb ? vendorOf_(r, 'emb') : '', scrV = scr ? vendorOf_(r, 'scr') : '';
+      if (emb && !embV) return setStatus(`เลือกร้านปักของ LOT ${l.lot}`, false);
+      if (scr && !scrV) return setStatus(`เลือกร้านสกรีนของ LOT ${l.lot}`, false);
+      rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '',
+        embroidery: emb ? embQty : 0, embVendor: embV, screen: scr ? scrQty : 0, screenVendor: scrV });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
     const prog = startSaveProgress_(btn, 'กำลังบันทึก');

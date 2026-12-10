@@ -24,7 +24,7 @@ const SH_SEND = 'Cutting_Send';
 
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
-const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก'];
+const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -71,7 +71,7 @@ function doPost(e) {
       append_(SH_OUTPUT, out);
     } else if (d.action === 'CUTTING_SEND') {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
-        Number(r.embroidery) || 0, Number(r.screen) || 0, who]);
+        Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
       append_(SH_SEND, out);
     } else {
       return json_({ ok: false, error: 'unknown action' });
@@ -168,7 +168,8 @@ function dashboard_(from, to) {
     const emb = Number(r[5]) || 0, scr = Number(r[6]) || 0;
     const L = getLot(lot, r[3], r[4]);
     L.emb += emb; L.scr += scr;
-    if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, emb: emb, scr: scr, by: String(r[7] || '') });
+    if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, emb: emb, scr: scr, by: String(r[7] || ''),
+      embVendor: String(r[8] || ''), scrVendor: String(r[9] || '') });
   });
 
   return {
