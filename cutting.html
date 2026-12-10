@@ -31,33 +31,28 @@
     .section-title { font-size: 1rem; font-weight: 600; color: #334155; margin-bottom: 12px; }
 
     /* ===== แถว LOT: จัดแบบเดียวกับช่องรายชั่วโมงของหน้า hourly ===== */
-    .slot-row { display: grid; grid-template-columns: minmax(84px, .8fr) minmax(0, 1.3fr) minmax(76px, .7fr); gap: 7px; width: 100%; align-items: start; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed #e2e8f0; }
-    .slot-row:last-child { border-bottom: 0; }
-    .send-row .slot-no { grid-row: span 4; }
-    .slot-no { grid-row: span 3; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 9px 5px 7px; text-align: center; font-size: .85rem; font-weight: 700; color: #334155; }
-    .slot-del-btn { width: 100%; margin-top: 7px; padding: 6px 4px; border-radius: 9px; border: 1.4px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: .72rem; font-weight: 700; cursor: pointer; min-height: 32px; }
-    .slot-lot-container { min-width: 0; display: flex; flex-direction: column; }
-    .slot-lot-input { text-align: center; font-weight: 700; font-size: .95rem !important; padding: 11px 6px !important; background: #f8fafc !important; }
+    /* ===== กล่อง LOT (แบบเดิม) ===== */
+    .slot-row { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .row > .grow { flex: 1; min-width: 0; }
+    .w-qty { width: 120px; flex: none; }
+    .lbl-s { display: block; margin: 0 0 5px 2px; font-size: .85rem; font-weight: 700; color: #64748b; }
+    .slot-lot-input { font-weight: 700; font-size: 1.15rem !important; letter-spacing: .02em; }
     .slot-lot-input.found { background: #f0fdfa !important; border-color: #99f6e4; color: #0f766e; }
-    .model-subtext { font-size: .72rem; color: #0d9488; font-weight: 600; margin-top: 4px; padding-left: 4px; min-height: 16px; line-height: 1.3; overflow-wrap: anywhere; }
-    .model-subtext.miss { color: #b45309; }
-    .slot-input { min-width: 0; padding: 11px 4px !important; text-align: center; font-weight: 700; font-size: 1.1rem !important; }
+    .model-subtext { font-size: .95rem; color: #0d9488; font-weight: 700; padding-left: 4px; line-height: 1.35; overflow-wrap: anywhere; }
+    .model-subtext.miss { color: #b45309; font-weight: 600; }
+    .slot-input { min-width: 0; text-align: center; font-weight: 700; font-size: 1.3rem !important; padding: 10px 6px !important; }
     .slot-input.order-over { border-color: #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important; }
     .slot-input.order-full { background: #f1f5f9 !important; color: #94a3b8 !important; cursor: not-allowed; }
     .slot-input:disabled { background: #f1f5f9; color: #94a3b8; }
-    .slot-order-text { grid-column: 2 / 4; min-width: 0; margin-top: -3px; font-size: .74rem; font-weight: 700; color: #64748b; line-height: 1.3; overflow-wrap: anywhere; }
+    .slot-order-text { font-size: .92rem; font-weight: 700; color: #475569; padding-left: 4px; line-height: 1.4; overflow-wrap: anywhere; }
     .slot-order-text:empty { display: none; }
     .slot-order-text.warn { color: #b45309; }
     .slot-order-text.error { color: #dc2626; }
-    .slot-remark-wrap { grid-column: 2 / 4; min-width: 0; }
-    .slot-problem-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px; font-size: .8rem; font-weight: 700; color: #64748b; cursor: pointer; user-select: none; }
-    .slot-problem-check { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; cursor: pointer; flex: none; }
-    .slot-problem-check:checked + span { color: #0f766e; }
-    .slot-remark-field { width: 100%; padding: 9px 10px !important; border: 1.5px solid #cbd5e1; border-radius: 11px !important; font-size: .82rem !important; color: #334155 !important; }
-    .slot-remark-field[hidden] { display: none; }
-    .send-line { grid-column: 2 / 4; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 7px; align-items: center; }
-    .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
-    .chk input { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; }
+    .note-input { font-size: .95rem !important; padding: 10px 12px !important; }
+    .slot-del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 14px; min-height: 44px; cursor: pointer; }
+    .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: 96px; flex: none; font-size: 1.05rem; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
+    .chk input { width: 22px; height: 22px; margin: 0; accent-color: #0d9488; }
 
     .btn-add { width: 100%; min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
     .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
@@ -73,9 +68,8 @@
     @media (max-width: 380px) {
       .card { padding: 20px 14px; }
       .header-title { font-size: 1.3rem; }
-      .slot-row { grid-template-columns: minmax(70px, .75fr) minmax(0, 1.25fr) 66px; gap: 5px; }
-      .model-subtext { font-size: .66rem; }
-      .send-line { grid-template-columns: 80px minmax(0, 1fr); }
+      .w-qty { width: 100px; }
+      .chk { width: 84px; }
     }
   </style>
 </head>
@@ -251,26 +245,22 @@
     document.querySelectorAll('#' + listId + ' .slot-no-label').forEach((el, i) => el.textContent = 'LOT ' + (i + 1));
   }
 
-  function remarkHtml_() {
-    return `<div class="slot-remark-wrap">
-        <label class="slot-problem-toggle"><input type="checkbox" class="slot-problem-check"><span>หมายเหตุ</span></label>
-        <input type="text" class="slot-remark-field note" maxlength="150" placeholder="รายละเอียด" hidden>
-      </div>`;
-  }
 
   /* ---------- แท็บ 1: ยอดตัด ---------- */
   function addCutRow() {
     const row = document.createElement('div');
     row.className = 'slot-row cut-row';
     row.innerHTML = `
-      <div class="slot-no"><span class="slot-no-label"></span><button type="button" class="slot-del-btn">ลบ</button></div>
-      <div class="slot-lot-container">
-        <input type="text" class="lot-input slot-lot-input" placeholder="เลข LOT" inputmode="numeric" autocomplete="off" aria-label="เลข LOT">
-        <div class="model-subtext"></div>
+      <div class="row">
+        <label class="grow"><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input slot-lot-input" placeholder="เช่น 27041002" inputmode="numeric" autocomplete="off"></label>
+        <label class="w-qty"><span class="lbl-s">ยอดตัด (ตัว)</span><input type="number" class="qty slot-input" min="0" inputmode="numeric" placeholder="0"></label>
       </div>
-      <input type="number" class="qty slot-input" min="0" inputmode="numeric" placeholder="0" aria-label="ยอดตัด (ตัว)">
+      <div class="model-subtext"></div>
       <div class="slot-order-text"></div>
-      ${remarkHtml_()}`;
+      <div class="row">
+        <label class="grow"><span class="lbl-s">หมายเหตุ</span><input type="text" class="note note-input" maxlength="150"></label>
+        <button type="button" class="slot-del-btn" aria-label="ลบ LOT นี้">ลบ</button>
+      </div>`;
     bindRow_(row);
     row.querySelector('.qty').addEventListener('input', refreshRows_);
     document.getElementById('cutList').appendChild(row);
@@ -301,20 +291,18 @@
     const row = document.createElement('div');
     row.className = 'slot-row send-row';
     row.innerHTML = `
-      <div class="slot-no"><span class="slot-no-label"></span><button type="button" class="slot-del-btn">ลบ</button></div>
-      <div class="slot-lot-container" style="grid-column: 2 / 4">
-        <input type="text" class="lot-input slot-lot-input" placeholder="เลข LOT" inputmode="numeric" autocomplete="off" aria-label="เลข LOT">
-        <div class="model-subtext"></div>
-      </div>
+      <label><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input slot-lot-input" placeholder="เช่น 27041002" inputmode="numeric" autocomplete="off"></label>
+      <div class="model-subtext"></div>
       <div class="slot-order-text"></div>
-      <div class="send-line">
+      <div class="row" style="align-items:center">
         <label class="chk"><input type="checkbox" class="emb"><span>ปัก</span></label>
         <input type="number" class="emb-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งปัก" disabled>
       </div>
-      <div class="send-line">
+      <div class="row" style="align-items:center">
         <label class="chk"><input type="checkbox" class="scr"><span>สกรีน</span></label>
         <input type="number" class="scr-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งสกรีน" disabled>
-      </div>`;
+      </div>
+      <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
     bindRow_(row);
     [['.emb', '.emb-qty'], ['.scr', '.scr-qty']].forEach(([c, q]) => {
       const box = row.querySelector(c), qty = row.querySelector(q);
