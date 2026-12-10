@@ -61,6 +61,11 @@
     .sum-box strong { color: #0d9488; font-size: 1.15rem; }
     .btn-submit { width: 100%; padding: 15px; background: #0d9488; color: #fff; border: 0; border-radius: 16px; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,.35); }
     .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+    /* แถบ % ระหว่างบันทึก: ปุ่มค่อย ๆ เติมสีจากซ้ายไปขวา */
+    .btn-submit.saving { --p: 0%; position: relative; overflow: hidden; cursor: wait; box-shadow: none;
+      background: linear-gradient(90deg, #0d9488 0 var(--p), #64748b var(--p) 100%); color: #fff; text-shadow: 0 1px 2px rgba(15,23,42,.35); }
+    .btn-submit.saving.done { background: #059669; }
+    .btn-submit.saving b { font-variant-numeric: tabular-nums; }
     .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
     .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
     .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
@@ -337,6 +342,28 @@
     return { lot, d, ok: !!(d && d.found) };
   }
 
+  // แถบ % บนปุ่มบันทึก (ขยับเร็วช่วงแรก แล้วค่อยช้าลง รอที่ 94% จนส่งเสร็จจริง)
+  function startSaveProgress_(btn, label) {
+    const idle = btn.textContent;
+    let pct = 3, text = label, timer;
+    const render = () => { btn.style.setProperty('--p', pct + '%'); btn.innerHTML = `${text}${pct < 100 ? '...' : ''} <b>${pct}%</b>`; };
+    btn.disabled = true; btn.classList.add('saving'); render();
+    timer = setInterval(() => {
+      if (pct >= 94) return;
+      pct = Math.min(94, pct + (pct < 35 ? 6 : pct < 65 ? 3 : pct < 85 ? 2 : 1));
+      render();
+    }, 200);
+    const reset = () => { clearInterval(timer); btn.classList.remove('saving', 'done'); btn.style.removeProperty('--p'); btn.textContent = idle; btn.disabled = false; };
+    return {
+      label(t) { text = t; render(); },
+      async finish() {
+        clearInterval(timer); pct = 100; text = 'บันทึกเรียบร้อย'; render(); btn.classList.add('done');
+        await new Promise(r => setTimeout(r, 900)); reset();
+      },
+      stop: reset
+    };
+  }
+
   async function saveCut() {
     const btn = document.getElementById('btnSaveCut');
     if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
@@ -352,7 +379,8 @@
       if (!(qty > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
     }
 
-    btn.disabled = true; btn.textContent = 'กำลังตรวจยอดล่าสุด...';
+    const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
+    let ok = false;
     try {
       // ดึงยอดตัดล่าสุดอีกครั้งก่อนบันทึก กันกรณีมีคนอื่นเพิ่งบันทึก LOT เดียวกัน
       const lots = Array.from(new Set(rowsEl.map(r => r.dataset.lot)));
@@ -365,15 +393,16 @@
         return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '',
           qty: Number(r.querySelector('.qty').value) || 0, note: r.querySelector('.note').value.trim() };
       });
-      btn.textContent = 'กำลังบันทึก...';
+      prog.label('กำลังบันทึก');
       await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, updatedBy: reporter_() });
       rows.forEach(x => { delete lotInfo[x.lot]; });
       setStatus(`บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว`, true);
       document.getElementById('cutList').innerHTML = ''; addCutRow();
+      ok = true;
     } catch (e) {
       setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
     } finally {
-      btn.disabled = false; btn.textContent = 'บันทึกยอดตัด';
+      if (ok) await prog.finish(); else prog.stop();
     }
   }
 
@@ -393,15 +422,17 @@
       rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '', embroidery: emb ? embQty : 0, screen: scr ? scrQty : 0 });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
-    btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+    const prog = startSaveProgress_(btn, 'กำลังบันทึก');
+    let ok = false;
     try {
       await post_({ action: 'CUTTING_SEND', date: todayISO_(), rows, updatedBy: reporter_() });
       setStatus(`บันทึกส่งปัก / สกรีนแล้ว ${rows.length} LOT`, true);
       document.getElementById('sendList').innerHTML = ''; addSendRow();
+      ok = true;
     } catch (e) {
       setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
     } finally {
-      btn.disabled = false; btn.textContent = 'บันทึกส่งปัก / สกรีน';
+      if (ok) await prog.finish(); else prog.stop();
     }
   }
 
