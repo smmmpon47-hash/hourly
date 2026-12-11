@@ -146,6 +146,7 @@ function dashboard_(from, to) {
   });
 
   const daily = {};
+  const cuts = [];
   values_(SH_OUTPUT).forEach(r => {
     const d = dateStr_(r[1]), lot = norm_(r[3]), qty = Number(r[6]) || 0;
     if (!lot) return;
@@ -158,6 +159,8 @@ function dashboard_(from, to) {
       const t = String(r[2] || '-');
       daily[d] = daily[d] || { date: d, A: 0, B: 0, other: 0 };
       if (t === 'A' || t === 'B') daily[d][t] += qty; else daily[d].other += qty;
+      cuts.push({ date: d, table: t, lot: lot, model: L.model, shipment: L.shipment, qty: qty,
+        note: String(r[7] || ''), by: String(r[8] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
     }
   });
 
@@ -176,6 +179,7 @@ function dashboard_(from, to) {
     ok: true,
     from: from || '', to: to || '',
     daily: Object.keys(daily).sort().map(k => daily[k]),
+    cuts: cuts.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     lots: Object.keys(lots).map(k => lots[k]).sort((a, b) => (b.last || '').localeCompare(a.last || '')),
     send: send.sort((a, b) => b.date.localeCompare(a.date)),
     updated: new Date().toISOString()
