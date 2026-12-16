@@ -49,7 +49,8 @@
     .slot-order-text:empty { display: none; }
     .slot-order-text.warn { color: #b45309; }
     .slot-order-text.error { color: #dc2626; }
-    .note-input { font-size: .95rem !important; padding: 10px 12px !important; }
+    .day-note { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1rem; line-height: 1.45; resize: vertical; outline: none; color: #0f172a; }
+    .day-note:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
     .slot-del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 14px; min-height: 44px; cursor: pointer; }
     .chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: 96px; flex: none; font-size: 1.05rem; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; }
     .chk input { width: 22px; height: 22px; margin: 0; accent-color: #0d9488; }
@@ -119,6 +120,10 @@
       <span>ยอดรวมที่กรอก</span>
       <span class="sum-val" id="cutTotal">0</span>
       <span>ตัว</span>
+    </div>
+    <div class="form-group">
+      <label class="lbl" for="cutNote">หมายเหตุอื่นๆ (ถ้ามี)</label>
+      <textarea id="cutNote" class="day-note" rows="3" maxlength="500" placeholder="เช่น ตัดสักหลาด รุ่น MBD1248, ผ้าเข้าช้า, เครื่องเสีย"></textarea>
     </div>
     <button type="button" class="btn-submit" id="btnSaveCut" onclick="saveCut()">บันทึกยอดตัด</button>
   </div>
@@ -270,10 +275,7 @@
       </div>
       <div class="model-subtext"></div>
       <div class="slot-order-text"></div>
-      <div class="row">
-        <label class="grow"><span class="lbl-s">หมายเหตุ</span><input type="text" class="note note-input" maxlength="150"></label>
-        <button type="button" class="slot-del-btn" aria-label="ลบ LOT นี้">ลบ</button>
-      </div>`;
+      <button type="button" class="slot-del-btn" style="align-self:flex-end" aria-label="ลบ LOT นี้">ลบ LOT นี้</button>`;
     bindRow_(row);
     row.querySelector('.qty').addEventListener('input', refreshRows_);
     document.getElementById('cutList').appendChild(row);
@@ -395,7 +397,8 @@
     if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
 
     const rowsEl = Array.from(document.querySelectorAll('.cut-row')).filter(r => r.dataset.lot || r.querySelector('.qty').value);
-    if (!rowsEl.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
+    const note = document.getElementById('cutNote').value.trim();
+    if (!rowsEl.length && !note) return setStatus('ยังไม่มี LOT หรือหมายเหตุที่กรอก', false);
     for (const r of rowsEl) {
       const l = lotOf_(r), qty = Number(r.querySelector('.qty').value) || 0;
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
@@ -407,20 +410,20 @@
     try {
       // ดึงยอดตัดล่าสุดอีกครั้งก่อนบันทึก กันกรณีมีคนอื่นเพิ่งบันทึก LOT เดียวกัน
       const lots = Array.from(new Set(rowsEl.map(r => r.dataset.lot)));
-      await Promise.all(lots.map(fetchLot_));
+      if (lots.length) await Promise.all(lots.map(fetchLot_));
       const err = refreshRows_();
       if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
 
       const rows = rowsEl.map(r => {
         const d = lotInfo[r.dataset.lot];
         return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '',
-          qty: Number(r.querySelector('.qty').value) || 0, note: r.querySelector('.note').value.trim() };
+          qty: Number(r.querySelector('.qty').value) || 0 };
       });
       prog.label('กำลังบันทึก');
-      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, updatedBy: reporter_() });
+      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, updatedBy: reporter_() });
       rows.forEach(x => { delete lotInfo[x.lot]; });
-      setStatus(`บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว`, true);
-      document.getElementById('cutList').innerHTML = ''; addCutRow();
+      setStatus(rows.length ? `บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว${note ? ' พร้อมหมายเหตุ' : ''}` : 'บันทึกหมายเหตุแล้ว', true);
+      document.getElementById('cutList').innerHTML = ''; addCutRow(); document.getElementById('cutNote').value = '';
       ok = true;
     } catch (e) {
       setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);

@@ -21,14 +21,16 @@
 const SH_MASTER = 'Master_LOT';
 const SH_OUTPUT = 'Cutting_Output';
 const SH_SEND = 'Cutting_Send';
+const SH_NOTE = 'Cutting_Note';
 
+const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND]].forEach(([name, head]) => {
+  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE]].forEach(([name, head]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow() === 0 || name !== SH_MASTER) {
       sh.getRange(1, 1, 1, head.length).setValues([head]);
@@ -39,6 +41,7 @@ function setup() {
   // วันที่เก็บเป็นข้อความ yyyy-MM-dd ไม่ให้ชีตแปลงเป็น Date เอง
   ss.getSheetByName(SH_OUTPUT).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_SEND).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(SH_NOTE).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_MASTER).getRange('A:A').setNumberFormat('@');
 }
 
@@ -69,6 +72,9 @@ function doPost(e) {
       const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.qty) || 0, r.note || '', who]);
       append_(SH_OUTPUT, out);
+      // หมายเหตุอื่นๆ ของรอบนี้ (1 ข้อความต่อการกดบันทึก)
+      const note = String(d.note || '').trim();
+      if (note) append_(SH_NOTE, [[now, date, d.table || '', note, who]]);
     } else if (d.action === 'CUTTING_SEND') {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
@@ -175,9 +181,16 @@ function dashboard_(from, to) {
       embVendor: String(r[8] || ''), scrVendor: String(r[9] || '') });
   });
 
+  const notes = [];
+  values_(SH_NOTE).forEach(r => {
+    const d = dateStr_(r[1]), t = String(r[3] || '').trim();
+    if (t && inRange(d)) notes.push({ date: d, table: String(r[2] || ''), note: t, at: r[0] instanceof Date ? r[0].getTime() : 0 });
+  });
+
   return {
     ok: true,
     from: from || '', to: to || '',
+    notes: notes.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     daily: Object.keys(daily).sort().map(k => daily[k]),
     cuts: cuts.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     lots: Object.keys(lots).map(k => lots[k]).sort((a, b) => (b.last || '').localeCompare(a.last || '')),
