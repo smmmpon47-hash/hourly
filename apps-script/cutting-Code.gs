@@ -131,7 +131,10 @@ function findLot_(lot) {
   // ยอดตัดที่บันทึกไปแล้วทั้งหมดของ LOT นี้ (ใช้ล็อกไม่ให้กรอกเกิน Order)
   let cutDone = 0;
   values_(SH_OUTPUT).forEach(r => { if (norm_(r[3]) === key) cutDone += Number(r[6]) || 0; });
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone };
+  // ยอดส่งปัก / สกรีนสะสม (ใช้ล็อกไม่ให้ส่งเกินยอดที่ตัดแล้ว)
+  let embDone = 0, scrDone = 0;
+  values_(SH_SEND).forEach(r => { if (norm_(r[2]) === key) { embDone += Number(r[5]) || 0; scrDone += Number(r[6]) || 0; } });
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone, embDone: embDone, scrDone: scrDone };
 }
 
 /**

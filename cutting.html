@@ -221,8 +221,31 @@
       else { sub.className = 'model-subtext'; sub.textContent = `${d.model || '-'} • Ship ${dmy(d.shipment)}`; }
 
       if (!isCut) {
+        // ส่งปัก / สกรีนได้ไม่เกินยอดที่ตัดแล้ว (นับเป็นตัว)
         orderEl.className = 'slot-order-text';
-        orderEl.textContent = d && d.found ? `ตัดแล้ว ${fmt(d.cutDone)} / Order ${d.qty ? fmt(d.qty) : '-'} ตัว` : '';
+        orderEl.textContent = '';
+        const jobs = [['emb', 'ปัก', 'embDone'], ['scr', 'สกรีน', 'scrDone']];
+        jobs.forEach(([k]) => row.querySelector('.' + k + '-qty').classList.remove('order-over'));
+        if (!d || !d.found) return;
+        const cut = Number(d.cutDone) || 0;
+        const parts = [`ตัดแล้ว ${fmt(cut)} / Order ${d.qty ? fmt(d.qty) : '-'}`];
+        let bad = '';
+        jobs.forEach(([k, name, field]) => {
+          if (d[field] == null) return;             // Apps Script เวอร์ชันเก่า: ไม่ล็อก
+          const key = lot + '|' + k;
+          const used = (Number(d[field]) || 0) + (usedInForm[key] || 0);
+          const box = row.querySelector('.' + k), qtyEl = row.querySelector('.' + k + '-qty');
+          const val = box.checked ? (Number(qtyEl.value) || 0) : 0;
+          const remain = cut - used;
+          usedInForm[key] = (usedInForm[key] || 0) + Math.min(val, Math.max(remain, 0));
+          parts.push(`${name}แล้ว ${fmt(used)} · ส่งได้อีก ${fmt(Math.max(remain, 0))}`);
+          if (val > remain) {
+            qtyEl.classList.add('order-over');
+            bad = bad || `${name}ได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว (ตัดแล้วแค่ ${fmt(cut)})`;
+          }
+        });
+        orderEl.textContent = bad ? `เกิน! ${bad}` : parts.join(' • ');
+        if (bad) { orderEl.classList.add('error'); if (!firstError) firstError = `LOT ${lot} ${bad}`; }
         return;
       }
 
@@ -335,9 +358,9 @@
       box.addEventListener('change', () => {
         qty.disabled = !box.checked; pick.hidden = !box.checked;
         if (!box.checked) { qty.value = ''; pick.querySelectorAll('input').forEach(i => i.checked = false); } else qty.focus();
-        calcSend();
+        refreshRows_();
       });
-      qty.addEventListener('input', calcSend);
+      qty.addEventListener('input', refreshRows_);
     });
     document.getElementById('sendList').appendChild(row);
     renumber_('sendList'); refreshRows_();
@@ -452,11 +475,17 @@
         embroidery: emb ? embQty : 0, embVendor: embV, screen: scr ? scrQty : 0, screenVendor: scrV });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
-    const prog = startSaveProgress_(btn, 'กำลังบันทึก');
+    const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
     let ok = false;
     try {
+      // ดึงยอดตัด / ส่งล่าสุดอีกครั้ง กันส่งเกินยอดที่ตัด
+      await Promise.all(Array.from(new Set(rows.map(x => x.lot))).map(fetchLot_));
+      const err = refreshRows_();
+      if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
+      prog.label('กำลังบันทึก');
       await post_({ action: 'CUTTING_SEND', date: todayISO_(), rows, updatedBy: reporter_() });
       setStatus(`บันทึกส่งปัก / สกรีนแล้ว ${rows.length} LOT`, true);
+      rows.forEach(x => { delete lotInfo[x.lot]; });
       document.getElementById('sendList').innerHTML = ''; addSendRow();
       ok = true;
     } catch (e) {
