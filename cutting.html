@@ -21,8 +21,8 @@
     select, input[type=text], input[type=number] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
     select:focus, input:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
 
-    .prod-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
-    .prod-tab-btn { border: 0; background: transparent; color: #64748b; font-size: .95rem; font-weight: 700; padding: 11px 8px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .prod-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
+    .prod-tab-btn { border: 0; background: transparent; color: #64748b; font-size: .95rem; font-weight: 700; line-height: 1.25; padding: 9px 6px; border-radius: 11px; cursor: pointer; min-height: 44px; }
     .prod-tab-btn.active { background: #fff; color: #0f766e; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
     .prod-page { display: none; }
     .prod-page.active { display: block; }
@@ -60,6 +60,22 @@
     .vchip { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1.8px solid #cbd5e1; border-radius: 12px; background: #fff; font-size: 1rem; font-weight: 700; color: #475569; cursor: pointer; padding: 0 8px; }
     .vchip input { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; }
     .vchip:has(input:checked) { border-color: #0d9488; background: #f0fdfa; color: #0f766e; box-shadow: 0 0 0 3px rgba(13,148,136,.15); }
+
+    /* แท็บ 3: รับกลับ — เลือกงาน / ร้าน */
+    .pick-lbl { display: block; margin: 2px 0 6px 2px; font-size: .85rem; font-weight: 700; color: #64748b; }
+    .job-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shop-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shop-pick .vchip { flex-direction: column; gap: 0; padding: 6px 8px; line-height: 1.25; }
+    .shop-pick .vchip small { font-size: .8rem; font-weight: 600; color: #64748b; }
+    .shop-pick .vchip input { position: absolute; opacity: 0; pointer-events: none; }
+    .vchip.off { opacity: .5; }
+    .shop-none { grid-column: 1 / -1; font-size: .92rem; font-weight: 600; color: #b45309; padding: 2px 4px; }
+    .ret-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ret-stat > div { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 6px 4px; text-align: center; }
+    .ret-stat .k { display: block; font-size: .78rem; font-weight: 700; color: #64748b; }
+    .ret-stat .v { display: block; font-size: 1.1rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .ret-stat .out .v { color: #b45309; }
+    .ret-stat[hidden] { display: none; }
 
     .btn-add { width: 100%; min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
     .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
@@ -100,6 +116,7 @@
   <div class="prod-tabs" role="tablist">
     <button type="button" class="prod-tab-btn active" id="tabCut" role="tab" onclick="switchTab('cut')">ยอดตัด</button>
     <button type="button" class="prod-tab-btn" id="tabSend" role="tab" onclick="switchTab('send')">ส่งปัก / สกรีน</button>
+    <button type="button" class="prod-tab-btn" id="tabRet" role="tab" onclick="switchTab('ret')">รับกลับปัก / สกรีน</button>
   </div>
 
   <!-- แท็บ 1: ยอดตัด -->
@@ -140,6 +157,18 @@
     <button type="button" class="btn-submit" id="btnSaveSend" onclick="saveSend()">บันทึกส่งปัก / สกรีน</button>
   </div>
 
+  <!-- แท็บ 3: รับกลับปัก / สกรีน -->
+  <div class="prod-page" id="pageRet">
+    <div class="info-banner">กรอก LOT เลือกงานและร้าน แล้วใส่จำนวนที่รับกลับ • รับกลับเกินยอดที่ส่งไปร้านนั้นไม่ได้</div>
+    <div id="retList"></div>
+    <button type="button" class="btn-add" onclick="addRetRow()">+ เพิ่ม LOT</button>
+    <div class="sum-box split">
+      <span>รับกลับปัก <strong id="retEmbTotal">0</strong></span>
+      <span>สกรีน <strong id="retScrTotal">0</strong></span>
+    </div>
+    <button type="button" class="btn-submit" id="btnSaveRet" onclick="saveRet()">บันทึกรับกลับ</button>
+  </div>
+
   <div class="status" id="status" role="status"></div>
 </div>
 
@@ -165,7 +194,7 @@
   const reporter_ = () => reporterEl.value.trim();
 
   function switchTab(t) {
-    ['Cut', 'Send'].forEach(k => {
+    ['Cut', 'Send', 'Ret'].forEach(k => {
       const on = t === k.toLowerCase();
       document.getElementById('tab' + k).classList.toggle('active', on);
       document.getElementById('page' + k).classList.toggle('active', on);
@@ -207,6 +236,7 @@
     const usedInForm = {};
     document.querySelectorAll('.slot-row').forEach(row => {
       const isCut = row.classList.contains('cut-row');
+      const isRet = row.classList.contains('ret-row');
       const lot = row.dataset.lot || '';
       const d = lot ? lotInfo[lot] : null;
       const input = row.querySelector('.lot-input');
@@ -219,6 +249,8 @@
       else if (d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; }
       else if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; }
       else { sub.className = 'model-subtext'; sub.textContent = `${d.model || '-'} • Ship ${dmy(d.shipment)}`; }
+
+      if (isRet) { const e = refreshRet_(row, d, usedInForm); if (e && !firstError) firstError = e; return; }
 
       if (!isCut) {
         // ส่งปัก / สกรีนได้ไม่เกินยอดที่ตัดแล้ว (นับเป็นตัว)
@@ -278,7 +310,7 @@
         orderEl.textContent = `Order ${fmt(order)} • ตัดแล้ว ${fmt(used)} • เหลือ ${fmt(remain)}${val ? ' → หลังกรอกเหลือ ' + fmt(left) : ''}`;
       }
     });
-    calcCut(); calcSend();
+    calcCut(); calcSend(); calcRet();
     return firstError;
   }
 
@@ -374,6 +406,145 @@
     });
     document.getElementById('embTotal').textContent = fmt(e);
     document.getElementById('scrTotal').textContent = fmt(s);
+  }
+
+  /* ---------- แท็บ 3: รับกลับปัก / สกรีน ---------- */
+  const JOBS = [['emb', 'ปัก'], ['scr', 'สกรีน']];
+  const pickedJob_ = row => { const c = row.querySelector('.job-pick input:checked'); return c ? c.value : ''; };
+  const pickedShop_ = row => { const c = row.querySelector('.shop-pick input:checked'); return c ? c.value : ''; };
+
+  function addRetRow() {
+    const row = document.createElement('div');
+    const name = 'ret-' + (++sendSeq);
+    row.className = 'slot-row ret-row';
+    row.innerHTML = `
+      <label><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input slot-lot-input" placeholder="เช่น 27041002" inputmode="numeric" autocomplete="off"></label>
+      <div class="model-subtext"></div>
+      <div><span class="pick-lbl">งาน</span>
+        <div class="job-pick" role="radiogroup" aria-label="งาน">${JOBS.map(([k, t]) =>
+          `<label class="vchip"><input type="radio" name="${name}-job" value="${k}"><span>${t}</span></label>`).join('')}</div></div>
+      <div class="shop-wrap" hidden><span class="pick-lbl">ร้าน</span><div class="shop-pick" role="radiogroup" aria-label="ร้าน"></div></div>
+      <div class="ret-stat" hidden>
+        <div><span class="k">ส่งไป</span><span class="v s-sent">0</span></div>
+        <div><span class="k">รับกลับแล้ว</span><span class="v s-ret">0</span></div>
+        <div class="out"><span class="k">ค้างที่ร้าน</span><span class="v s-out">0</span></div>
+      </div>
+      <div class="row">
+        <label class="grow"><span class="lbl-s">รับกลับครั้งนี้ (ตัว)</span><input type="number" class="qty ret-qty slot-input" min="0" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <div class="slot-order-text"></div>
+      <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
+    row.dataset.shopName = name + '-shop';
+    // เปลี่ยน LOT: ล้างงาน / ร้านที่เลือกไว้ ให้เลือกใหม่ตาม LOT ใหม่
+    row.querySelector('.lot-input').addEventListener('change', () => {
+      row.querySelectorAll('.job-pick input').forEach(i => i.checked = false); delete row.dataset.shopKey;
+    });
+    bindRow_(row);
+    row.querySelectorAll('.job-pick input').forEach(i => i.addEventListener('change', () => { delete row.dataset.shopKey; refreshRows_(); }));
+    row.querySelector('.shop-pick').addEventListener('change', refreshRows_);
+    row.querySelector('.ret-qty').addEventListener('input', refreshRows_);
+    document.getElementById('retList').appendChild(row);
+    renumber_('retList'); refreshRows_();
+  }
+
+  // ร้านของงานที่เลือก: เฉพาะร้านที่ LOT นี้เคยส่งไป (ส่งไป / รับกลับแล้ว / ค้าง)
+  function refreshRet_(row, d, usedInForm) {
+    const orderEl = row.querySelector('.slot-order-text');
+    const qtyEl = row.querySelector('.ret-qty');
+    const wrap = row.querySelector('.shop-wrap'), pick = row.querySelector('.shop-pick');
+    const stat = row.querySelector('.ret-stat');
+    orderEl.className = 'slot-order-text'; orderEl.textContent = '';
+    qtyEl.classList.remove('order-over');
+    const ok = !!(d && d.found);
+    const shops = ok && Array.isArray(d.shops) ? d.shops : [];
+    // งานที่ LOT นี้ไม่เคยส่ง ทำให้จาง · ถ้าส่งไปแค่งานเดียว เลือกให้เลย
+    const jobsSent = JOBS.map(([k]) => k).filter(k => shops.some(x => x.job === k));
+    row.querySelectorAll('.job-pick input').forEach(i => i.closest('.vchip').classList.toggle('off', ok && jobsSent.indexOf(i.value) < 0));
+    if (ok && jobsSent.length === 1 && !pickedJob_(row)) row.querySelector(`.job-pick input[value="${jobsSent[0]}"]`).checked = true;
+
+    const job = pickedJob_(row);
+    if (!ok || !job) { wrap.hidden = true; stat.hidden = true; pick.innerHTML = ''; delete row.dataset.shopKey;
+      if (ok && !Array.isArray(d.shops)) { orderEl.classList.add('error'); orderEl.textContent = 'Apps Script ยังเป็นเวอร์ชันเก่า (ยังไม่มีรับกลับ) แจ้งแอดมินให้ Deploy ใหม่'; return 'Apps Script ยังไม่รองรับรับกลับ'; }
+      if (ok && !shops.length) { orderEl.classList.add('warn'); orderEl.textContent = 'LOT นี้ยังไม่มีการส่งปัก / สกรีน'; }
+      return '';
+    }
+    const list = shops.filter(x => x.job === job);
+    const key = row.dataset.lot + '|' + job + '|' + list.map(x => x.vendor + ':' + x.out).join(',');
+    if (row.dataset.shopKey !== key) {
+      const prev = pickedShop_(row);
+      row.dataset.shopKey = key;
+      pick.innerHTML = list.length ? list.map(x =>
+        `<label class="vchip${x.out > 0 ? '' : ' off'}"><input type="radio" name="${row.dataset.shopName}" value="${escH(x.vendor)}"${x.vendor === prev || list.length === 1 ? ' checked' : ''}><span>${escH(x.vendor)}</span><small>${x.out > 0 ? 'ค้าง ' + fmt(x.out) : 'รับครบแล้ว'}</small></label>`).join('')
+        : `<div class="shop-none">LOT นี้ยังไม่มีการส่ง${job === 'emb' ? 'ปัก' : 'สกรีน'}ไปร้านไหน</div>`;
+    }
+    wrap.hidden = false;
+    const shop = pickedShop_(row);
+    const s = list.find(x => x.vendor === shop);
+    if (!s) { stat.hidden = true; return ''; }
+    const k = row.dataset.lot + '|' + job + '|' + shop + '|ret';
+    const before = usedInForm[k] || 0;
+    const left = (Number(s.out) || 0) - before;     // ค้างที่ร้าน หลังหักแถวก่อนหน้าในฟอร์มนี้
+    const val = Number(qtyEl.value) || 0;
+    usedInForm[k] = before + Math.min(val, Math.max(left, 0));
+    stat.hidden = false;
+    row.querySelector('.s-sent').textContent = fmt(s.sent);
+    row.querySelector('.s-ret').textContent = fmt((Number(s.ret) || 0) + before);
+    row.querySelector('.s-out').textContent = fmt(Math.max(left, 0));
+    const name = (job === 'emb' ? 'ปัก' : 'สกรีน') + ' ' + shop;
+    if (val > left) {
+      qtyEl.classList.add('order-over'); orderEl.classList.add('error');
+      orderEl.textContent = left > 0 ? `เกิน! ${name} ค้างอยู่แค่ ${fmt(left)} ตัว` : `เกิน! ${name} รับกลับครบแล้ว`;
+      return `LOT ${row.dataset.lot} ${name} รับกลับได้อีกไม่เกิน ${fmt(Math.max(left, 0))} ตัว`;
+    }
+    if (val) orderEl.textContent = val === left ? `รับครบ ${name} แล้ว` : `หลังรับครั้งนี้ ค้างที่ร้านอีก ${fmt(left - val)} ตัว`;
+    return '';
+  }
+
+  function calcRet() {
+    let e = 0, s = 0;
+    document.querySelectorAll('.ret-row').forEach(r => {
+      const q = Number(r.querySelector('.ret-qty').value) || 0, j = pickedJob_(r);
+      if (j === 'emb') e += q; else if (j === 'scr') s += q;
+    });
+    document.getElementById('retEmbTotal').textContent = fmt(e);
+    document.getElementById('retScrTotal').textContent = fmt(s);
+  }
+
+  async function saveRet() {
+    const btn = document.getElementById('btnSaveRet');
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const rows = [];
+    for (const r of document.querySelectorAll('.ret-row')) {
+      const l = lotOf_(r), job = pickedJob_(r), shop = pickedShop_(r), qty = Number(r.querySelector('.ret-qty').value) || 0;
+      if (!l.lot && !qty) continue;
+      if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
+      if (!job) return setStatus(`เลือกงานปักหรือสกรีนของ LOT ${l.lot}`, false);
+      if (!shop) return setStatus(`เลือกร้านของ LOT ${l.lot}`, false);
+      if (!(qty > 0)) return setStatus(`ใส่จำนวนรับกลับของ LOT ${l.lot}`, false);
+      rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '', job, vendor: shop, qty });
+    }
+    if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
+    const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
+    let ok = false;
+    try {
+      // ดึงยอดส่ง / รับกลับล่าสุดอีกครั้ง กันรับเกินยอดที่ส่งไป
+      await Promise.all(Array.from(new Set(rows.map(x => x.lot))).map(fetchLot_));
+      document.querySelectorAll('.ret-row').forEach(r => delete r.dataset.shopKey);
+      const err = refreshRows_();
+      if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
+      prog.label('กำลังบันทึก');
+      await post_({ action: 'CUTTING_RETURN', date: todayISO_(), rows, updatedBy: reporter_() });
+      const sum = k => rows.filter(x => x.job === k).reduce((a, x) => a + x.qty, 0);
+      setStatus(`บันทึกรับกลับแล้ว ${rows.length} LOT (ปัก ${fmt(sum('emb'))} · สกรีน ${fmt(sum('scr'))} ตัว)`, true);
+      rows.forEach(x => { delete lotInfo[x.lot]; });
+      document.getElementById('retList').innerHTML = ''; addRetRow();
+      ok = true;
+    } catch (e) {
+      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
+    } finally {
+      if (ok) await prog.finish(); else prog.stop();
+    }
   }
 
   /* ---------- บันทึก ---------- */
@@ -497,6 +668,7 @@
 
   addCutRow();
   addSendRow();
+  addRetRow();
 </script>
 </body>
 </html>

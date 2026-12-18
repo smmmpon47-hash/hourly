@@ -16,21 +16,29 @@
  * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง)  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
+ * - Cutting_Return : ยอดรับกลับจากร้านปัก / สกรีน (รับได้หลายรอบต่อ LOT, ไม่มีของเสีย นับเต็มเสมอ)
+ *
+ * อัปเดตจากเวอร์ชันเดิม: วางโค้ดทับ > Run setup หนึ่งครั้ง (สร้างแท็บ Cutting_Return) > Deploy > Manage deployments > แก้ไข > New version
  */
 
 const SH_MASTER = 'Master_LOT';
 const SH_OUTPUT = 'Cutting_Output';
 const SH_SEND = 'Cutting_Send';
 const SH_NOTE = 'Cutting_Note';
+const SH_RETURN = 'Cutting_Return';
+const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล้วยังรับกลับไม่ครบ ให้ Dashboard เตือน
 
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
+const HEAD_RETURN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'งาน', 'ร้าน', 'รับกลับ', 'ผู้กรอก'];
+const JOB_NAME = { emb: 'ปัก', scr: 'สกรีน' };
+const jobKey_ = v => { const t = String(v || '').trim(); return t === 'scr' || t === 'สกรีน' ? 'scr' : 'emb'; };
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE]].forEach(([name, head]) => {
+  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE], [SH_RETURN, HEAD_RETURN]].forEach(([name, head]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow() === 0 || name !== SH_MASTER) {
       sh.getRange(1, 1, 1, head.length).setValues([head]);
@@ -42,6 +50,7 @@ function setup() {
   ss.getSheetByName(SH_OUTPUT).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_SEND).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_NOTE).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(SH_RETURN).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_MASTER).getRange('A:A').setNumberFormat('@');
 }
 
@@ -79,6 +88,11 @@ function doPost(e) {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
       append_(SH_SEND, out);
+    } else if (d.action === 'CUTTING_RETURN') {
+      // งานเก็บเป็นคำไทย (ปัก / สกรีน) ให้อ่านในชีตได้ตรง ๆ
+      const out = rows.filter(r => Number(r.qty) > 0).map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
+        JOB_NAME[jobKey_(r.job)], String(r.vendor || '').trim(), Number(r.qty) || 0, who]);
+      append_(SH_RETURN, out);
     } else {
       return json_({ ok: false, error: 'unknown action' });
     }
@@ -134,7 +148,48 @@ function findLot_(lot) {
   // ยอดส่งปัก / สกรีนสะสม (ใช้ล็อกไม่ให้ส่งเกินยอดที่ตัดแล้ว)
   let embDone = 0, scrDone = 0;
   values_(SH_SEND).forEach(r => { if (norm_(r[2]) === key) { embDone += Number(r[5]) || 0; scrDone += Number(r[6]) || 0; } });
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone, embDone: embDone, scrDone: scrDone };
+  // ส่งไป / รับกลับแล้ว แยกตามงาน + ร้าน (ใช้ล็อกไม่ให้รับกลับเกินยอดที่ส่งไปร้านนั้น)
+  const shops = shopTrack_().filter(x => x.lot === key)
+    .map(x => ({ job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret }));
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
+}
+
+/**
+ * ยอดส่ง / รับกลับทั้งหมด ต่อ LOT + งาน + ร้าน
+ * oldest = วันที่ส่งรอบที่ยังรับกลับไม่ครบ (นับแบบส่งก่อนรับก่อน) ใช้คิดว่าค้างที่ร้านมากี่วัน
+ */
+function shopTrack_() {
+  const map = {};
+  const get = (lot, job, vendor) => {
+    const k = lot + '|' + job + '|' + vendor;
+    return map[k] || (map[k] = { lot: lot, job: job, vendor: vendor, sent: 0, ret: 0, sends: [], lastRet: '', model: '', shipment: '' });
+  };
+  values_(SH_SEND).forEach(r => {
+    const lot = norm_(r[2]), d = dateStr_(r[1]);
+    if (!lot) return;
+    [['emb', Number(r[5]) || 0, String(r[8] || '').trim()], ['scr', Number(r[6]) || 0, String(r[9] || '').trim()]].forEach(([job, q, v]) => {
+      if (!q) return;
+      const x = get(lot, job, v || 'ไม่ระบุร้าน');
+      x.sent += q; x.sends.push([d, q]);
+      x.model = x.model || String(r[3] || ''); x.shipment = x.shipment || dateStr_(r[4]);
+    });
+  });
+  values_(SH_RETURN).forEach(r => {
+    const lot = norm_(r[2]), q = Number(r[7]) || 0;
+    if (!lot || !q) return;
+    const x = get(lot, jobKey_(r[5]), String(r[6] || '').trim() || 'ไม่ระบุร้าน');
+    x.ret += q;
+    const d = dateStr_(r[1]);
+    if (d > x.lastRet) x.lastRet = d;
+  });
+  return Object.keys(map).map(k => {
+    const x = map[k];
+    let left = x.ret, oldest = '';
+    x.sends.sort((a, b) => a[0].localeCompare(b[0])).some(([d, q]) => { if (left >= q) { left -= q; return false; } oldest = d; return true; });
+    delete x.sends;
+    x.oldest = x.sent > x.ret ? oldest : '';
+    return x;
+  });
 }
 
 /**
@@ -151,7 +206,7 @@ function dashboard_(from, to) {
     model: (master[lot] && master[lot].model) || model || '',
     shipment: (master[lot] && master[lot].shipment) || dateStr_(shipment) || '',
     orderQty: (master[lot] && master[lot].qty) || 0,
-    cutAll: 0, cutRange: 0, emb: 0, scr: 0, first: '', last: ''
+    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: ''
   });
 
   const daily = {};
@@ -184,6 +239,31 @@ function dashboard_(from, to) {
       embVendor: String(r[8] || ''), scrVendor: String(r[9] || '') });
   });
 
+  const ret = [];
+  values_(SH_RETURN).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[2]), q = Number(r[7]) || 0;
+    if (!lot || !q) return;
+    const job = jobKey_(r[5]), L = getLot(lot, r[3], r[4]);
+    L[job + 'Ret'] += q;
+    if (inRange(d)) ret.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, job: job, vendor: String(r[6] || '').trim() || 'ไม่ระบุร้าน',
+      qty: q, by: String(r[8] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
+  });
+
+  // ค้างที่ร้าน ณ ตอนนี้ (ไม่ขึ้นกับช่วงวันที่ที่เลือก)
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  const pending = shopTrack_().filter(x => x.sent > x.ret).map(x => ({
+    lot: x.lot, model: (master[x.lot] && master[x.lot].model) || x.model, shipment: (master[x.lot] && master[x.lot].shipment) || x.shipment,
+    job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret,
+    since: x.oldest, days: x.oldest ? dayDiff(x.oldest, today) : 0, lastRet: x.lastRet
+  })).sort((a, b) => b.days - a.days || b.out - a.out);
+  const shopMap = {};
+  pending.forEach(p => {
+    const k = p.job + '|' + p.vendor;
+    const s = shopMap[k] || (shopMap[k] = { job: p.job, vendor: p.vendor, out: 0, lots: 0, overdue: 0 });
+    s.out += p.out; s.lots++; if (p.days > OVERDUE_DAYS) s.overdue++;
+  });
+
   const notes = [];
   values_(SH_NOTE).forEach(r => {
     const d = dateStr_(r[1]), t = String(r[3] || '').trim();
@@ -198,6 +278,10 @@ function dashboard_(from, to) {
     cuts: cuts.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     lots: Object.keys(lots).map(k => lots[k]).sort((a, b) => (b.last || '').localeCompare(a.last || '')),
     send: send.sort((a, b) => b.date.localeCompare(a.date)),
+    ret: ret.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
+    pending: pending,
+    shops: Object.keys(shopMap).map(k => shopMap[k]).sort((a, b) => a.job.localeCompare(b.job) || b.out - a.out),
+    overdueDays: OVERDUE_DAYS,
     updated: new Date().toISOString()
   };
 }
