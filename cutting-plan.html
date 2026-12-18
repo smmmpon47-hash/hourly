@@ -59,7 +59,7 @@
     <div class="date-badge" id="dateBadge">--/--/----</div>
   </div>
 
-  <div class="info-banner">ลงแผนว่าวันนี้แต่ละโต๊ะจะตัดรุ่นไหน • ไม่ต้องใส่จำนวน แค่พิมพ์ LOT</div>
+  <div class="info-banner">ลงคร่าวๆ ว่าวันนี้จะตัดรุ่นไหนบ้าง • ไม่ต้องใส่จำนวนหรือโต๊ะ แค่พิมพ์ LOT</div>
 
   <div class="form-group">
     <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
@@ -72,15 +72,6 @@
       <button type="button" id="dayToday" class="on" onclick="pickDay(0)">วันนี้</button>
       <button type="button" id="dayTomorrow" onclick="pickDay(1)">พรุ่งนี้</button>
     </div>
-  </div>
-
-  <div class="form-group">
-    <label class="lbl" for="table">โต๊ะตัด</label>
-    <select id="table">
-      <option value="">-- เลือกโต๊ะ --</option>
-      <option value="A">โต๊ะ A</option>
-      <option value="B">โต๊ะ B</option>
-    </select>
   </div>
 
   <div class="lbl">รุ่นที่จะตัด</div>
@@ -212,8 +203,6 @@
   async function savePlan() {
     if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
     if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
-    const table = document.getElementById('table').value;
-    if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
     const rowsEl = Array.from(document.querySelectorAll('.plan-row')).filter(r => r.dataset.lot);
     if (!rowsEl.length) return setStatus('ยังไม่มี LOT ในแผน', false);
     const err = refresh_();
@@ -225,8 +214,8 @@
     let ok = false;
     try {
       await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: 'CUTTING_PLAN', date: planDate_(), table, rows, updatedBy: reporter_() }) });
-      setStatus(`บันทึกแผนโต๊ะ ${table} วันที่ ${dmy(planDate_())} แล้ว ${rows.length} LOT`, true);
+        body: JSON.stringify({ action: 'CUTTING_PLAN', date: planDate_(), rows, updatedBy: reporter_() }) });
+      setStatus(`บันทึกแผนวันที่ ${dmy(planDate_())} แล้ว ${rows.length} LOT`, true);
       document.getElementById('planList').innerHTML = ''; addRow();
       ok = true;
     } catch (e) {

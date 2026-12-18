@@ -16,7 +16,7 @@
  * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง)  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
- * - Cutting_Plan   : แผนตัดประจำวัน (หน้า cutting-plan.html) วันที่ | โต๊ะ | LOT | Model
+ * - Cutting_Plan   : แผนตัดคร่าวๆ ประจำวัน (หน้า cutting-plan.html) วันที่ | LOT | Model
  * - Cutting_Return : ยอดรับกลับจากร้านปัก / สกรีน (รับได้หลายรอบต่อ LOT, ไม่มีของเสีย นับเต็มเสมอ)
  *
  * อัปเดตจากเวอร์ชันเดิม: วางโค้ดทับ > Run setup หนึ่งครั้ง (สร้างแท็บ Cutting_Return) > Deploy > Manage deployments > แก้ไข > New version
@@ -34,7 +34,7 @@ const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมา
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
-const HEAD_PLAN = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
+const HEAD_PLAN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
 const HEAD_RETURN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'งาน', 'ร้าน', 'รับกลับ', 'ผู้กรอก'];
 const JOB_NAME = { emb: 'ปัก', scr: 'สกรีน' };
 const jobKey_ = v => { const t = String(v || '').trim(); return t === 'scr' || t === 'สกรีน' ? 'scr' : 'emb'; };
@@ -98,8 +98,8 @@ function doPost(e) {
         JOB_NAME[jobKey_(r.job)], String(r.vendor || '').trim(), Number(r.qty) || 0, who]);
       append_(SH_RETURN, out);
     } else if (d.action === 'CUTTING_PLAN') {
-      // แผนตัด: วันละหลาย LOT ต่อโต๊ะ ไม่มีจำนวน
-      const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '', who]);
+      // แผนตัดคร่าวๆ: วันนี้จะตัดรุ่นไหนบ้าง (ไม่มีโต๊ะ ไม่มีจำนวน)
+      const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '', who]);
       append_(SH_PLAN, out);
     } else {
       return json_({ ok: false, error: 'unknown action' });
