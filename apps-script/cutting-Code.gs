@@ -272,6 +272,16 @@ function dashboard_(from, to) {
     s.out += p.out; s.lots++; if (p.days > OVERDUE_DAYS) s.overdue++;
   });
 
+  // แผนตัดคร่าวๆ (หน้า cutting-plan.html): วันที่ | LOT
+  const plans = [], seenPlan = {};
+  values_(SH_PLAN).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[2]);
+    if (!lot || !inRange(d) || seenPlan[d + '|' + lot]) return;
+    seenPlan[d + '|' + lot] = true;
+    const m = master[lot] || {};
+    plans.push({ date: d, lot: lot, model: m.model || String(r[3] || ''), shipment: m.shipment || dateStr_(r[4]), at: r[0] instanceof Date ? r[0].getTime() : 0 });
+  });
+
   const notes = [];
   values_(SH_NOTE).forEach(r => {
     const d = dateStr_(r[1]), t = String(r[3] || '').trim();
@@ -281,6 +291,7 @@ function dashboard_(from, to) {
   return {
     ok: true,
     from: from || '', to: to || '',
+    plans: plans.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     notes: notes.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     daily: Object.keys(daily).sort().map(k => daily[k]),
     cuts: cuts.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
