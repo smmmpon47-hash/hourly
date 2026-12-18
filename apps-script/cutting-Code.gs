@@ -16,6 +16,7 @@
  * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง)  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
+ * - Cutting_Plan   : แผนตัดประจำวัน (หน้า cutting-plan.html) วันที่ | โต๊ะ | LOT | Model
  * - Cutting_Return : ยอดรับกลับจากร้านปัก / สกรีน (รับได้หลายรอบต่อ LOT, ไม่มีของเสีย นับเต็มเสมอ)
  *
  * อัปเดตจากเวอร์ชันเดิม: วางโค้ดทับ > Run setup หนึ่งครั้ง (สร้างแท็บ Cutting_Return) > Deploy > Manage deployments > แก้ไข > New version
@@ -26,19 +27,21 @@ const SH_OUTPUT = 'Cutting_Output';
 const SH_SEND = 'Cutting_Send';
 const SH_NOTE = 'Cutting_Note';
 const SH_RETURN = 'Cutting_Return';
+const SH_PLAN = 'Cutting_Plan';
 const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล้วยังรับกลับไม่ครบ ให้ Dashboard เตือน
 
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
+const HEAD_PLAN = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
 const HEAD_RETURN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'งาน', 'ร้าน', 'รับกลับ', 'ผู้กรอก'];
 const JOB_NAME = { emb: 'ปัก', scr: 'สกรีน' };
 const jobKey_ = v => { const t = String(v || '').trim(); return t === 'scr' || t === 'สกรีน' ? 'scr' : 'emb'; };
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE], [SH_RETURN, HEAD_RETURN]].forEach(([name, head]) => {
+  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE], [SH_RETURN, HEAD_RETURN], [SH_PLAN, HEAD_PLAN]].forEach(([name, head]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow() === 0 || name !== SH_MASTER) {
       sh.getRange(1, 1, 1, head.length).setValues([head]);
@@ -51,6 +54,7 @@ function setup() {
   ss.getSheetByName(SH_SEND).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_NOTE).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_RETURN).getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName(SH_PLAN).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_MASTER).getRange('A:A').setNumberFormat('@');
 }
 
@@ -93,6 +97,10 @@ function doPost(e) {
       const out = rows.filter(r => Number(r.qty) > 0).map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         JOB_NAME[jobKey_(r.job)], String(r.vendor || '').trim(), Number(r.qty) || 0, who]);
       append_(SH_RETURN, out);
+    } else if (d.action === 'CUTTING_PLAN') {
+      // แผนตัด: วันละหลาย LOT ต่อโต๊ะ ไม่มีจำนวน
+      const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '', who]);
+      append_(SH_PLAN, out);
     } else {
       return json_({ ok: false, error: 'unknown action' });
     }

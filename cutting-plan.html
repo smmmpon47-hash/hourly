@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>แผนตัดประจำวัน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://script.google.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="cutting-config.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
+    body { background-color: #1e3a3f; min-height: 100vh; margin: 0; padding: 20px 15px; display: flex; justify-content: center; align-items: flex-start; color: #0f172a; }
+    .card { background: #fff; padding: 24px 22px; border-radius: 24px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .header-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .header-title { font-size: 1.55rem; font-weight: 700; color: #0d9488; margin: 0; }
+    .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
+    .form-group { margin-bottom: 18px; }
+    label.lbl, .lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
+    select, input[type=text], input[type=date] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
+    select:focus, input:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
+    .info-banner { background: #e0f2fe; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: .95rem; color: #0369a1; font-weight: 600; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; }
+    .seg button { border: 0; background: transparent; color: #64748b; font-size: 1rem; font-weight: 700; padding: 10px 8px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .seg button.on { background: #fff; color: #0f766e; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+
+    .slot-row { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row .no { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #e2e8f0; color: #334155; font-weight: 700; font-size: .9rem; }
+    .slot-lot-input { flex: 1; min-width: 0; font-weight: 700; font-size: 1.15rem !important; letter-spacing: .02em; }
+    .slot-lot-input.found { background: #f0fdfa !important; border-color: #99f6e4; color: #0f766e; }
+    .slot-lot-input.dup { border-color: #dc2626 !important; background: #fef2f2 !important; }
+    .model-subtext { font-size: .95rem; color: #0d9488; font-weight: 700; padding-left: 44px; line-height: 1.35; overflow-wrap: anywhere; }
+    .model-subtext.miss { color: #b45309; font-weight: 600; }
+    .progress-text { font-size: .85rem; color: #64748b; font-weight: 600; padding-left: 44px; }
+    .progress-text:empty { display: none; }
+    .progress-text.done { color: #b45309; }
+    .slot-del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 12px; min-height: 44px; cursor: pointer; flex: none; }
+
+    .btn-add { width: 100%; min-height: 48px; border: 2px dashed #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
+    .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #0d9488; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
+    .sum-val { min-width: 70px; text-align: center; background: #fff; font-weight: 700; color: #0d9488; border: 2px solid #0d9488; padding: 6px; border-radius: 10px; font-size: 1.15rem; }
+    .btn-submit { width: 100%; padding: 15px; background: #0d9488; color: #fff; border: 0; border-radius: 16px; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,.35); }
+    .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+    .btn-submit.saving { --p: 0%; position: relative; overflow: hidden; cursor: wait; box-shadow: none;
+      background: linear-gradient(90deg, #0d9488 0 var(--p), #64748b var(--p) 100%); color: #fff; text-shadow: 0 1px 2px rgba(15,23,42,.35); }
+    .btn-submit.saving.done { background: #059669; }
+    .btn-submit.saving b { font-variant-numeric: tabular-nums; }
+    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
+    .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
+    .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    @media (max-width: 380px) { .card { padding: 20px 14px; } .header-title { font-size: 1.3rem; } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header-top-row">
+    <h2 class="header-title">แผนตัดประจำวัน</h2>
+    <div class="date-badge" id="dateBadge">--/--/----</div>
+  </div>
+
+  <div class="info-banner">ลงแผนว่าวันนี้แต่ละโต๊ะจะตัดรุ่นไหน • ไม่ต้องใส่จำนวน แค่พิมพ์ LOT</div>
+
+  <div class="form-group">
+    <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
+    <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
+  </div>
+
+  <div class="form-group">
+    <span class="lbl">แผนของวัน</span>
+    <div class="seg" role="group" aria-label="แผนของวัน">
+      <button type="button" id="dayToday" class="on" onclick="pickDay(0)">วันนี้</button>
+      <button type="button" id="dayTomorrow" onclick="pickDay(1)">พรุ่งนี้</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="lbl" for="table">โต๊ะตัด</label>
+    <select id="table">
+      <option value="">-- เลือกโต๊ะ --</option>
+      <option value="A">โต๊ะ A</option>
+      <option value="B">โต๊ะ B</option>
+    </select>
+  </div>
+
+  <div class="lbl">รุ่นที่จะตัด</div>
+  <div id="planList"></div>
+  <button type="button" class="btn-add" onclick="addRow(true)">+ เพิ่ม LOT</button>
+
+  <div class="sum-box">
+    <span>ลงแผนไว้</span>
+    <span class="sum-val" id="planCount">0</span>
+    <span>LOT</span>
+  </div>
+  <button type="button" class="btn-submit" id="btnSave" onclick="savePlan()">บันทึกแผนตัด</button>
+  <div class="status" id="status" role="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = window.CUTTING_SCRIPT_URL || "";
+  const lotInfo = {};
+  let dayOffset = 0;
+  const fmt = n => (Number(n) || 0).toLocaleString();
+  const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+  const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const planDate_ = () => { const d = new Date(); d.setDate(d.getDate() + dayOffset); return isoOf(d); };
+  const urlReady_ = () => SCRIPT_URL && SCRIPT_URL.indexOf('http') === 0;
+
+  function pickDay(off) {
+    dayOffset = off;
+    document.getElementById('dayToday').classList.toggle('on', off === 0);
+    document.getElementById('dayTomorrow').classList.toggle('on', off === 1);
+    document.getElementById('dateBadge').textContent = dmy(planDate_());
+  }
+  pickDay(0);
+
+  // จำชื่อผู้กรอก (ใช้ชื่อเดียวกับหน้ากรอกยอดตัด)
+  const reporterEl = document.getElementById('reporter');
+  try { reporterEl.value = localStorage.getItem('cutting.reporter') || ''; } catch (e) {}
+  reporterEl.addEventListener('change', () => { try { localStorage.setItem('cutting.reporter', reporterEl.value.trim()); } catch (e) {} });
+  const reporter_ = () => reporterEl.value.trim();
+
+  function setStatus(msg, ok) {
+    const s = document.getElementById('status');
+    s.className = 'status' + (msg ? (ok ? ' ok' : ' err') : '');
+    s.textContent = msg || '';
+  }
+
+  /* ---------- LOT → Model ---------- */
+  async function fetchLot_(lot) {
+    const res = await fetch(`${SCRIPT_URL}?action=getCuttingLot&lot=${encodeURIComponent(lot)}&_=${Date.now()}`, { cache: 'no-store' });
+    const d = await res.json();
+    lotInfo[lot] = d;
+    return d;
+  }
+  async function onLotChange_(row) {
+    const input = row.querySelector('.slot-lot-input');
+    const lot = input.value.trim().toUpperCase();
+    input.value = lot; row.dataset.lot = lot;
+    if (lot && !lotInfo[lot] && urlReady_()) {
+      row.querySelector('.model-subtext').className = 'model-subtext';
+      row.querySelector('.model-subtext').textContent = 'กำลังค้นหา LOT...';
+      try { await fetchLot_(lot); } catch (e) { lotInfo[lot] = { error: true }; }
+    }
+    refresh_();
+  }
+
+  function refresh_() {
+    const seen = {};
+    let count = 0, firstErr = '';
+    document.querySelectorAll('.plan-row').forEach((row, i) => {
+      row.querySelector('.no').textContent = i + 1;
+      const lot = row.dataset.lot || '', d = lot ? lotInfo[lot] : null;
+      const input = row.querySelector('.slot-lot-input'), sub = row.querySelector('.model-subtext'), prog = row.querySelector('.progress-text');
+      const dup = !!(lot && seen[lot]);
+      seen[lot] = true;
+      input.classList.toggle('found', !!(d && d.found) && !dup);
+      input.classList.toggle('dup', dup);
+      prog.className = 'progress-text'; prog.textContent = '';
+      if (!lot) { sub.className = 'model-subtext miss'; sub.textContent = 'พิมพ์ LOT แล้ว Model จะขึ้นเอง'; return; }
+      if (dup) { sub.className = 'model-subtext miss'; sub.textContent = 'LOT นี้ใส่ไปแล้วด้านบน'; firstErr = firstErr || `LOT ${lot} ซ้ำกัน`; return; }
+      if (!d) { sub.className = 'model-subtext'; sub.textContent = 'กำลังค้นหา LOT...'; return; }
+      if (d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; firstErr = firstErr || `LOT ${lot} ดึงข้อมูลไม่ได้`; return; }
+      if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; firstErr = firstErr || `ไม่พบ LOT ${lot}`; return; }
+      sub.className = 'model-subtext';
+      sub.textContent = `${d.model || '-'}${d.shipment ? ' • Ship ' + dmy(d.shipment) : ''}`;
+      const order = Number(d.qty) || 0, cut = Number(d.cutDone) || 0;
+      if (order) {
+        prog.textContent = cut >= order ? `ตัดครบยอดสั่ง ${fmt(order)} แล้ว` : `ตัดแล้ว ${fmt(cut)} / ยอดสั่ง ${fmt(order)} • เหลือ ${fmt(order - cut)}`;
+        if (cut >= order) prog.classList.add('done');
+      }
+      count++;
+    });
+    document.getElementById('planCount').textContent = count;
+    return firstErr;
+  }
+
+  function addRow(focus) {
+    const row = document.createElement('div');
+    row.className = 'slot-row plan-row';
+    row.innerHTML = `
+      <div class="row">
+        <span class="no"></span>
+        <input type="text" class="slot-lot-input" placeholder="เลข LOT เช่น 27011014" inputmode="numeric" autocomplete="off" aria-label="เลข LOT">
+        <button type="button" class="slot-del-btn" aria-label="ลบ LOT นี้">ลบ</button>
+      </div>
+      <div class="model-subtext"></div>
+      <div class="progress-text"></div>`;
+    const input = row.querySelector('.slot-lot-input');
+    input.addEventListener('change', () => onLotChange_(row));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); addRow(true); } });
+    row.querySelector('.slot-del-btn').onclick = () => { row.remove(); if (!document.querySelector('.plan-row')) addRow(); refresh_(); };
+    document.getElementById('planList').appendChild(row);
+    refresh_();
+    if (focus) input.focus();
+  }
+
+  /* ---------- บันทึก ---------- */
+  function startSaveProgress_(btn, label) {
+    const idle = btn.textContent;
+    let pct = 3, text = label, timer;
+    const render = () => { btn.style.setProperty('--p', pct + '%'); btn.innerHTML = `${text}${pct < 100 ? '...' : ''} <b>${pct}%</b>`; };
+    btn.disabled = true; btn.classList.add('saving'); render();
+    timer = setInterval(() => { if (pct < 94) { pct = Math.min(94, pct + (pct < 35 ? 6 : pct < 65 ? 3 : pct < 85 ? 2 : 1)); render(); } }, 200);
+    const reset = () => { clearInterval(timer); btn.classList.remove('saving', 'done'); btn.style.removeProperty('--p'); btn.textContent = idle; btn.disabled = false; };
+    return {
+      async finish() { clearInterval(timer); pct = 100; text = 'บันทึกเรียบร้อย'; render(); btn.classList.add('done'); await new Promise(r => setTimeout(r, 900)); reset(); },
+      stop: reset
+    };
+  }
+
+  async function savePlan() {
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const table = document.getElementById('table').value;
+    if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
+    const rowsEl = Array.from(document.querySelectorAll('.plan-row')).filter(r => r.dataset.lot);
+    if (!rowsEl.length) return setStatus('ยังไม่มี LOT ในแผน', false);
+    const err = refresh_();
+    if (err) return setStatus('บันทึกไม่ได้: ' + err, false);
+    const rows = rowsEl.map(r => { const d = lotInfo[r.dataset.lot]; return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '' }; });
+
+    const btn = document.getElementById('btnSave');
+    const prog = startSaveProgress_(btn, 'กำลังบันทึก');
+    let ok = false;
+    try {
+      await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'CUTTING_PLAN', date: planDate_(), table, rows, updatedBy: reporter_() }) });
+      setStatus(`บันทึกแผนโต๊ะ ${table} วันที่ ${dmy(planDate_())} แล้ว ${rows.length} LOT`, true);
+      document.getElementById('planList').innerHTML = ''; addRow();
+      ok = true;
+    } catch (e) {
+      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
+    } finally {
+      if (ok) await prog.finish(); else prog.stop();
+    }
+  }
+
+  addRow();
+</script>
+</body>
+</html>
