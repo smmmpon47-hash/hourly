@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บันทึกยอดแผนกฟอก</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://script.google.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="washing-config.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
+    body { background-color: #1e2f4a; min-height: 100vh; margin: 0; padding: 20px 15px; display: flex; justify-content: center; align-items: flex-start; color: #0f172a; }
+    .card { background: #fff; padding: 24px 22px; border-radius: 24px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .header-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .header-title { font-size: 1.55rem; font-weight: 700; color: #2563eb; margin: 0; }
+    .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
+
+    .form-group { margin-bottom: 18px; }
+    label.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
+    select, input[type=text], input[type=number] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
+    select:focus, input:focus { border-color: #2563eb; box-shadow: 0 0 0 3.5px rgba(37,99,235,.2); }
+
+    .prod-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
+    .prod-tab-btn { border: 0; background: transparent; color: #64748b; font-size: .95rem; font-weight: 700; line-height: 1.25; padding: 9px 6px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .prod-tab-btn.active { background: #fff; color: #1d4ed8; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+    .prod-page { display: none; }
+    .prod-page.active { display: block; }
+
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .8rem; font-weight: 700; color: #64748b; margin: -6px 0 14px; }
+    .flow b { background: #f1f5f9; border-radius: 8px; padding: 3px 8px; color: #475569; }
+    .flow b.on { background: #dbeafe; color: #1d4ed8; }
+
+    .info-banner { background: #e0f2fe; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: .95rem; color: #0369a1; font-weight: 600; }
+    .section-title { font-size: 1rem; font-weight: 600; color: #334155; margin-bottom: 12px; }
+
+    .slot-row { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .row > .grow { flex: 1; min-width: 0; }
+    .w-qty { width: 120px; flex: none; }
+    .lbl-s { display: block; margin: 0 0 5px 2px; font-size: .85rem; font-weight: 700; color: #64748b; }
+    .slot-lot-input { font-weight: 700; font-size: 1.15rem !important; letter-spacing: .02em; }
+    .slot-lot-input.found { background: #eff6ff !important; border-color: #bfdbfe; color: #1d4ed8; }
+    .model-subtext { font-size: .95rem; color: #2563eb; font-weight: 700; padding-left: 4px; line-height: 1.35; overflow-wrap: anywhere; }
+    .model-subtext.miss { color: #b45309; font-weight: 600; }
+    .slot-input { min-width: 0; text-align: center; font-weight: 700; font-size: 1.3rem !important; padding: 10px 6px !important; }
+    .slot-input.order-over { border-color: #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important; }
+    .slot-input.warn-over { border-color: #d97706 !important; background: #fffbeb !important; color: #b45309 !important; }
+    .slot-input.order-full { background: #f1f5f9 !important; color: #94a3b8 !important; cursor: not-allowed; }
+    .slot-order-text { font-size: .92rem; font-weight: 700; color: #475569; padding-left: 4px; line-height: 1.4; overflow-wrap: anywhere; }
+    .slot-order-text:empty { display: none; }
+    .slot-order-text.warn { color: #b45309; }
+    .slot-order-text.error { color: #dc2626; }
+    .slot-del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 14px; min-height: 44px; cursor: pointer; align-self: flex-end; }
+    .vendor-other[hidden] { display: none; }
+
+    .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat > div { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 6px 4px; text-align: center; }
+    .stat .k { display: block; font-size: .78rem; font-weight: 700; color: #64748b; }
+    .stat .v { display: block; font-size: 1.1rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .stat .out .v { color: #b45309; }
+    .stat[hidden] { display: none; }
+
+    .btn-add { width: 100%; min-height: 48px; border: 2px dashed #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
+    .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #2563eb; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
+    .sum-val { min-width: 95px; text-align: center; background: #fff; font-weight: 700; color: #2563eb; border: 2px solid #2563eb; padding: 6px; border-radius: 10px; font-size: 1.15rem; }
+    .btn-submit { width: 100%; padding: 15px; background: #2563eb; color: #fff; border: 0; border-radius: 16px; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(37,99,235,.35); }
+    .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+    .btn-submit.saving { --p: 0%; cursor: wait; box-shadow: none; background: linear-gradient(90deg, #2563eb 0 var(--p), #64748b var(--p) 100%); }
+    .btn-submit.saving.done { background: #059669; }
+    .btn-submit.saving b { font-variant-numeric: tabular-nums; }
+    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
+    .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
+    .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+    @media (max-width: 380px) {
+      .card { padding: 20px 14px; }
+      .header-title { font-size: 1.3rem; }
+      .w-qty { width: 100px; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header-top-row">
+    <h2 class="header-title">บันทึกยอดแผนกฟอก</h2>
+    <div class="date-badge" id="dateBadge">--/--/----</div>
+  </div>
+
+  <div class="form-group">
+    <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
+    <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
+  </div>
+
+  <div class="prod-tabs" role="tablist">
+    <button type="button" class="prod-tab-btn active" id="tabRecv" role="tab" onclick="switchTab('recv')">รับจากเย็บ</button>
+    <button type="button" class="prod-tab-btn" id="tabSent" role="tab" onclick="switchTab('sent')">ส่งฟอก</button>
+    <button type="button" class="prod-tab-btn" id="tabRet" role="tab" onclick="switchTab('ret')">รับฟอก</button>
+  </div>
+  <div class="flow" id="flow" aria-hidden="true"><b data-k="recv">รับเย็บ</b>›<b>คัดแยก / รอส่ง</b>›<b data-k="sent">ส่งฟอก</b>›<b>ค้างฟอก</b>›<b data-k="ret">รับฟอก</b></div>
+
+  <!-- แท็บ 1: รับจากเย็บ -->
+  <div class="prod-page active" id="pageRecv">
+    <div class="info-banner">กรอก LOT แล้ว Model กับยอด Order จะขึ้นเอง • รับรวมทุกครั้งเกิน Order ไม่ได้</div>
+    <div id="recvList"></div>
+    <button type="button" class="btn-add" onclick="addRow('recv')">+ เพิ่ม LOT</button>
+    <div class="sum-box"><span>รับจากเย็บรวม</span><span class="sum-val" id="recvTotal">0</span><span>ตัว</span></div>
+    <button type="button" class="btn-submit" id="btnRecv" onclick="save('recv')">บันทึกรับจากเย็บ</button>
+  </div>
+
+  <!-- แท็บ 2: ส่งฟอก -->
+  <div class="prod-page" id="pageSent">
+    <div class="info-banner">กรอก LOT เลือกโรงฟอก แล้วใส่จำนวนที่ส่ง • ไม่มีในรายการ เลือก "อื่นๆ" แล้วพิมพ์ชื่อ ครั้งหน้าจะขึ้นให้เลือก</div>
+    <div id="sentList"></div>
+    <button type="button" class="btn-add" onclick="addRow('sent')">+ เพิ่ม LOT</button>
+    <div class="sum-box"><span>ส่งฟอกรวม</span><span class="sum-val" id="sentTotal">0</span><span>ตัว</span></div>
+    <button type="button" class="btn-submit" id="btnSent" onclick="save('sent')">บันทึกส่งฟอก</button>
+  </div>
+
+  <!-- แท็บ 3: รับฟอก -->
+  <div class="prod-page" id="pageRet">
+    <div class="info-banner">กรอก LOT แล้วใส่จำนวนที่รับกลับจากโรงฟอก • ระบบรวมยอดสะสมให้เอง</div>
+    <div id="retList"></div>
+    <button type="button" class="btn-add" onclick="addRow('ret')">+ เพิ่ม LOT</button>
+    <div class="sum-box"><span>รับฟอกวันนี้</span><span class="sum-val" id="retTotal">0</span><span>ตัว</span></div>
+    <button type="button" class="btn-submit" id="btnRet" onclick="save('ret')">บันทึกรับฟอก</button>
+  </div>
+
+  <div class="status" id="status" role="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = window.WASHING_SCRIPT_URL || "";
+  const OTHER = '__other__';
+  let vendors = ["Thai Charoenkij", "Ruam Sang Sin", "Thai Inter", "APO"];   // ค่าเริ่มต้น จะแทนด้วยรายชื่อจากชีต Wash_Vendors
+  const lotInfo = {};          // LOT → { found, model, qty, shipment, recv, sent, ret, vendor }
+  const fmt = n => (Number(n) || 0).toLocaleString();
+  const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const NAME = { recv: 'รับจากเย็บ', sent: 'ส่งฟอก', ret: 'รับฟอก' };
+  const ACTION = { recv: 'WASH_RECEIVE', sent: 'WASH_SEND', ret: 'WASH_RETURN' };
+  const TAB = { recv: 'Recv', sent: 'Sent', ret: 'Ret' };
+
+  function todayISO_() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  document.getElementById('dateBadge').textContent = new Date().toLocaleDateString('en-GB');
+
+  const reporterEl = document.getElementById('reporter');
+  try { reporterEl.value = localStorage.getItem('washing.reporter') || ''; } catch (e) {}
+  reporterEl.addEventListener('change', () => { try { localStorage.setItem('washing.reporter', reporterEl.value.trim()); } catch (e) {} });
+  const reporter_ = () => reporterEl.value.trim();
+  const urlReady_ = () => SCRIPT_URL && SCRIPT_URL.indexOf('http') === 0;
+
+  function switchTab(t) {
+    Object.keys(TAB).forEach(k => {
+      document.getElementById('tab' + TAB[k]).classList.toggle('active', k === t);
+      document.getElementById('page' + TAB[k]).classList.toggle('active', k === t);
+    });
+    document.querySelectorAll('#flow b[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === t));
+    setStatus('');
+  }
+  function setStatus(msg, ok) {
+    const s = document.getElementById('status');
+    s.className = 'status' + (msg ? (ok ? ' ok' : ' err') : '');
+    s.textContent = msg || '';
+  }
+
+  /* ---------- รายชื่อโรงฟอก ---------- */
+  async function loadVendors_() {
+    if (!urlReady_()) return;
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getVendors&_=${Date.now()}`, { cache: 'no-store' });
+      const d = await res.json();
+      if (d && Array.isArray(d.vendors) && d.vendors.length) { vendors = d.vendors; document.querySelectorAll('.sent-row').forEach(fillVendors_); }
+    } catch (e) {}
+  }
+  function fillVendors_(row) {
+    const sel = row.querySelector('.vendor');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- เลือกโรงฟอก --</option>' +
+      vendors.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') +
+      `<option value="${OTHER}">อื่นๆ (พิมพ์ชื่อเอง)</option>`;
+    if (cur) sel.value = cur;
+  }
+  const vendorOf_ = row => {
+    const sel = row.querySelector('.vendor');
+    return sel.value === OTHER ? row.querySelector('.vendor-other input').value.trim() : sel.value;
+  };
+
+  /* ---------- ดึงข้อมูล LOT ---------- */
+  async function fetchLot_(lot) {
+    const res = await fetch(`${SCRIPT_URL}?action=getWashingLot&lot=${encodeURIComponent(lot)}&_=${Date.now()}`, { cache: 'no-store' });
+    const d = await res.json();
+    lotInfo[lot] = d;
+    return d;
+  }
+  async function onLotChange_(row) {
+    const input = row.querySelector('.lot-input');
+    const lot = input.value.trim().toUpperCase();
+    input.value = lot;
+    row.dataset.lot = lot;
+    if (lot && !lotInfo[lot] && urlReady_()) {
+      refreshRows_();
+      try { await fetchLot_(lot); } catch (e) { lotInfo[lot] = { error: true }; }
+    }
+    // ส่งฟอก: LOT ที่เคยส่งแล้ว เลือกโรงฟอกเดิมให้ก่อน
+    const d = lotInfo[lot], sel = row.querySelector('.vendor');
+    if (sel && d && d.vendor && !sel.value) {
+      if (!vendors.some(v => v === d.vendor)) { vendors.push(d.vendor); fillVendors_(row); }
+      sel.value = d.vendor;
+    }
+    refreshRows_();
+  }
+
+  /* ---------- แถว LOT ---------- */
+  function addRow(kind) {
+    const row = document.createElement('div');
+    row.className = 'slot-row ' + kind + '-row';
+    row.dataset.kind = kind;
+    row.innerHTML = `
+      <div class="row">
+        <label class="grow"><span class="lbl-s">เลข LOT</span><input type="text" class="lot-input slot-lot-input" placeholder="เช่น 27041002" inputmode="numeric" autocomplete="off"></label>
+        <label class="w-qty"><span class="lbl-s">${NAME[kind]} (ตัว)</span><input type="number" class="qty slot-input" min="0" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <div class="model-subtext"></div>
+      ${kind === 'sent' ? `
+      <label><span class="lbl-s">โรงฟอก</span><select class="vendor"></select></label>
+      <label class="vendor-other" hidden><span class="lbl-s">ชื่อโรงฟอก</span><input type="text" placeholder="พิมพ์ชื่อโรงฟอก" maxlength="60"></label>` : ''}
+      ${kind === 'ret' ? `
+      <div class="stat" hidden>
+        <div><span class="k">ส่งฟอกไป</span><span class="v s-sent">0</span></div>
+        <div><span class="k">รับฟอกแล้ว</span><span class="v s-ret">0</span></div>
+        <div class="out"><span class="k">ค้างฟอก</span><span class="v s-out">0</span></div>
+      </div>` : ''}
+      <div class="slot-order-text"></div>
+      <button type="button" class="slot-del-btn">ลบ LOT นี้</button>`;
+    const lotEl = row.querySelector('.lot-input');
+    lotEl.addEventListener('change', () => onLotChange_(row));
+    lotEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lotEl.blur(); } });
+    row.querySelector('.qty').addEventListener('input', refreshRows_);
+    row.querySelector('.slot-del-btn').onclick = () => { row.remove(); refreshRows_(); };
+    if (kind === 'sent') {
+      fillVendors_(row);
+      const sel = row.querySelector('.vendor'), other = row.querySelector('.vendor-other');
+      sel.addEventListener('change', () => { other.hidden = sel.value !== OTHER; if (!other.hidden) other.querySelector('input').focus(); refreshRows_(); });
+    }
+    document.getElementById(kind + 'List').appendChild(row);
+    refreshRows_();
+    return row;
+  }
+
+  // ข้อความใต้แต่ละแถว + ตรวจยอดเกิน
+  // รับจากเย็บ: รวมเกิน Order ไม่ได้ (บล็อก)
+  // ส่งฟอก / รับฟอก: เกินยอดขั้นก่อนหน้าเตือนสีส้มแต่บันทึกได้ (งานที่อยู่ในแผนกก่อนเริ่มใช้ระบบไม่มีบันทึก)
+  function refreshRows_() {
+    let firstError = '';
+    const used = {};   // ยอดที่กรอกในฟอร์มนี้ แยก LOT|ขั้น (หลายแถว LOT เดียวกัน)
+    document.querySelectorAll('.slot-row').forEach(row => {
+      const kind = row.dataset.kind, lot = row.dataset.lot || '';
+      const d = lot ? lotInfo[lot] : null;
+      const sub = row.querySelector('.model-subtext'), msg = row.querySelector('.slot-order-text');
+      const qtyEl = row.querySelector('.qty'), val = Number(qtyEl.value) || 0;
+      row.querySelector('.lot-input').classList.toggle('found', !!(d && d.found));
+      qtyEl.classList.remove('order-over', 'warn-over', 'order-full');
+      if (qtyEl.dataset.locked === '1') { qtyEl.disabled = false; qtyEl.placeholder = '0'; delete qtyEl.dataset.locked; }
+      msg.className = 'slot-order-text'; msg.textContent = '';
+      const stat = row.querySelector('.stat'); if (stat) stat.hidden = true;
+
+      if (!lot) { sub.className = 'model-subtext miss'; sub.textContent = 'กรอก LOT แล้ว Model จะขึ้นเอง'; return; }
+      if (!d) { sub.className = 'model-subtext'; sub.textContent = 'กำลังค้นหา LOT...'; return; }
+      if (d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; return; }
+      if (!d.found) {
+        sub.className = 'model-subtext miss';
+        sub.textContent = kind === 'ret' ? 'ไม่พบใน Master_LOT · ยังบันทึกรับฟอกได้' : 'ไม่พบ LOT นี้ใน Master_LOT';
+        if (kind !== 'ret') return;
+      } else {
+        sub.className = 'model-subtext';
+        sub.textContent = `${d.model || '-'} • Order ${d.qty ? fmt(d.qty) : '-'} ตัว${d.shipment ? ' • Ship ' + dmy(d.shipment) : ''}`;
+      }
+
+      const key = lot + '|' + kind, before = used[key] || 0;
+      used[key] = before + val;
+      const recv = Number(d.recv) || 0, sent = Number(d.sent) || 0, ret = Number(d.ret) || 0, order = Number(d.qty) || 0;
+
+      if (kind === 'recv') {
+        if (!order) { msg.classList.add('warn'); msg.textContent = `รับจากเย็บแล้ว ${fmt(recv + before)} • ไม่มียอด Order ใน Master_LOT จึงไม่ได้ล็อกยอด`; return; }
+        const remain = order - recv - before;
+        if (remain <= 0 && !val) {
+          qtyEl.value = ''; qtyEl.disabled = true; qtyEl.placeholder = 'ครบ'; qtyEl.dataset.locked = '1'; qtyEl.classList.add('order-full');
+          msg.textContent = `รับจากเย็บครบ Order ${fmt(order)} ตัวแล้ว`;
+        } else if (val > remain) {
+          qtyEl.classList.add('order-over'); msg.classList.add('error');
+          msg.textContent = `เกิน! Order ${fmt(order)} • รับแล้ว ${fmt(recv + before)} • กรอกได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว`;
+          if (!firstError) firstError = `LOT ${lot} รับจากเย็บได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว`;
+        } else {
+          msg.textContent = `Order ${fmt(order)} • รับแล้ว ${fmt(recv + before)} • เหลือ ${fmt(remain)}${val ? ' → หลังกรอกเหลือ ' + fmt(remain - val) : ''}`;
+        }
+      } else if (kind === 'sent') {
+        const wait = recv - sent - before;   // คัดแยก / รอส่ง
+        if (val > wait) {
+          qtyEl.classList.add('warn-over'); msg.classList.add('warn');
+          msg.textContent = `รับจากเย็บ ${fmt(recv)} • ส่งฟอกแล้ว ${fmt(sent + before)} • ส่งเกินยอดที่รอส่ง ${fmt(val - Math.max(wait, 0))} ตัว (ถ้ารับเข้ามาก่อนเริ่มใช้ระบบ บันทึกได้)`;
+        } else {
+          msg.textContent = `รับจากเย็บ ${fmt(recv)} • ส่งฟอกแล้ว ${fmt(sent + before)} • รอส่ง ${fmt(wait)}${val ? ' → หลังส่งเหลือ ' + fmt(wait - val) : ''}`;
+        }
+        if (d.vendor) msg.textContent += ` • เคยส่ง ${d.vendor}`;
+      } else {
+        const out = sent - ret - before;     // ค้างฟอก
+        if (stat) {
+          stat.hidden = false;
+          row.querySelector('.s-sent').textContent = fmt(sent);
+          row.querySelector('.s-ret').textContent = fmt(ret + before);
+          row.querySelector('.s-out').textContent = fmt(Math.max(out, 0));
+        }
+        if (!sent) { msg.classList.add('warn'); msg.textContent = 'ยังไม่มีบันทึกส่งฟอกของ LOT นี้ (อาจส่งไปก่อนเริ่มใช้ระบบ) · บันทึกได้'; }
+        else if (val > out) { qtyEl.classList.add('warn-over'); msg.classList.add('warn'); msg.textContent = `รับเกินยอดค้างฟอก ${fmt(val - Math.max(out, 0))} ตัว · ตรวจจำนวนอีกครั้ง`; }
+        else if (val) msg.textContent = (val === out ? 'รับครบที่ส่งไปแล้ว' : `หลังรับครั้งนี้ ค้างฟอกอีก ${fmt(out - val)} ตัว`) + (d.vendor ? ` • ${d.vendor}` : '') + ` • สะสม ${fmt(ret + before + val)}${order ? ' / ' + fmt(order) : ''}`;
+        else if (d.vendor) msg.textContent = `โรงฟอก ${d.vendor} • รับฟอกสะสม ${fmt(ret + before)}${order ? ' / ' + fmt(order) : ''}`;
+      }
+    });
+    ['recv', 'sent', 'ret'].forEach(k => {
+      let t = 0; document.querySelectorAll('.' + k + '-row .qty').forEach(i => t += Number(i.value) || 0);
+      document.getElementById(k + 'Total').textContent = fmt(t);
+    });
+    return firstError;
+  }
+
+  /* ---------- บันทึก ---------- */
+  async function post_(payload) {
+    await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+  }
+
+  function startSaveProgress_(btn, label) {
+    const idle = btn.textContent;
+    let pct = 3, text = label, timer;
+    const render = () => { btn.style.setProperty('--p', pct + '%'); btn.innerHTML = `${text}${pct < 100 ? '...' : ''} <b>${pct}%</b>`; };
+    btn.disabled = true; btn.classList.add('saving'); render();
+    timer = setInterval(() => { if (pct >= 94) return; pct = Math.min(94, pct + (pct < 35 ? 6 : pct < 65 ? 3 : pct < 85 ? 2 : 1)); render(); }, 200);
+    const reset = () => { clearInterval(timer); btn.classList.remove('saving', 'done'); btn.style.removeProperty('--p'); btn.textContent = idle; btn.disabled = false; };
+    return {
+      label(t) { text = t; render(); },
+      async finish() { clearInterval(timer); pct = 100; text = 'บันทึกเรียบร้อย'; render(); btn.classList.add('done'); await new Promise(r => setTimeout(r, 900)); reset(); },
+      stop: reset
+    };
+  }
+
+  async function save(kind) {
+    const btn = document.getElementById('btn' + TAB[kind]);
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน washing-config.js', false);
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const rowsEl = Array.from(document.querySelectorAll('.' + kind + '-row')).filter(r => r.dataset.lot || r.querySelector('.qty').value);
+    if (!rowsEl.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
+    for (const r of rowsEl) {
+      const lot = r.dataset.lot || '', d = lotInfo[lot], qty = Number(r.querySelector('.qty').value) || 0;
+      if (!lot || !d || d.error || (!d.found && kind !== 'ret')) return setStatus(`LOT "${lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
+      if (!(qty > 0)) return setStatus(`ใส่จำนวน${NAME[kind]}ของ LOT ${lot}`, false);
+      if (kind === 'sent' && !vendorOf_(r)) return setStatus(`เลือกโรงฟอกของ LOT ${lot}`, false);
+    }
+    const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
+    let ok = false;
+    try {
+      // ดึงยอดล่าสุดอีกครั้ง กันมีคนอื่นเพิ่งบันทึก LOT เดียวกัน
+      await Promise.all(Array.from(new Set(rowsEl.map(r => r.dataset.lot))).map(fetchLot_));
+      const err = refreshRows_();
+      if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
+      const rows = rowsEl.map(r => {
+        const d = lotInfo[r.dataset.lot];
+        return { lot: r.dataset.lot, model: d.model || '', qty: Number(r.querySelector('.qty').value) || 0,
+          vendor: kind === 'sent' ? vendorOf_(r) : (d.vendor || '') };
+      });
+      prog.label('กำลังบันทึก');
+      await post_({ action: ACTION[kind], date: todayISO_(), rows, updatedBy: reporter_() });
+      rows.forEach(x => { delete lotInfo[x.lot]; if (kind === 'sent' && !vendors.includes(x.vendor)) vendors.push(x.vendor); });
+      setStatus(`บันทึก${NAME[kind]}แล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว`, true);
+      document.getElementById(kind + 'List').innerHTML = ''; addRow(kind);
+      ok = true;
+    } catch (e) {
+      setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
+    } finally {
+      if (ok) await prog.finish(); else prog.stop();
+    }
+  }
+
+  addRow('recv'); addRow('sent'); addRow('ret');
+  switchTab(/[?&]tab=(sent|ret)/.test(location.search) ? RegExp.$1 : 'recv');
+  loadVendors_();
+</script>
+</body>
+</html>
