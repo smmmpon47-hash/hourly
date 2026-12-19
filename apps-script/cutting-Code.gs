@@ -13,10 +13,13 @@
  *    - CUTTING_API_URL ใน index.html ของ repo output (Dashboard Fac 1)
  *
  * แท็บในชีต
- * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง)  (ฝ่ายแผนกรอก หรือใช้ IMPORTRANGE ดึงมา)
+ * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง) | ปัก | สกรีน  (E/F: ใส่ Y หรืออะไรก็ได้ = ต้องทำ, ว่าง = ไม่มี)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
  * - Cutting_Plan   : แผนตัดคร่าวๆ ประจำวัน (หน้า cutting-plan.html) วันที่ | LOT | Model
+ * - Cutting_Table  : โต๊ะตัดรายวัน ปูมือ / ปูเครื่อง / จำนวนคน (หน้ายอดตัดตอนเย็น)
+ * - Cutting_Done   : วันที่ส่งลงเย็บครบของแต่ละ LOT (= วันจบ) (หน้าแผน แท็บ 2)
+ * - Cutting_Repair : งานตีกลับมาเปลี่ยนชิ้น แยกต้นทาง / สาเหตุ (หน้าแผน แท็บ 3)
  * - Cutting_Return : ยอดรับกลับจากร้านปัก / สกรีน (รับได้หลายรอบต่อ LOT, ไม่มีของเสีย นับเต็มเสมอ)
  *
  * อัปเดตจากเวอร์ชันเดิม: วางโค้ดทับ > Run setup หนึ่งครั้ง (สร้างแท็บ Cutting_Return) > Deploy > Manage deployments > แก้ไข > New version
@@ -28,6 +31,9 @@ const SH_SEND = 'Cutting_Send';
 const SH_NOTE = 'Cutting_Note';
 const SH_RETURN = 'Cutting_Return';
 const SH_PLAN = 'Cutting_Plan';
+const SH_TABLE = 'Cutting_Table';
+const SH_DONE = 'Cutting_Done';
+const SH_REPAIR = 'Cutting_Repair';
 const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล้วยังรับกลับไม่ครบ ให้ Dashboard เตือน
 
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
@@ -35,13 +41,16 @@ const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
 const HEAD_PLAN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
+const HEAD_TABLE = ['Timestamp', 'วันที่', 'โต๊ะ', 'ปูมือ', 'ปูเครื่อง', 'จำนวนคน', 'ผู้กรอก'];
+const HEAD_DONE = ['Timestamp', 'วันที่ส่งลงเย็บครบ', 'LOT', 'Model', 'ผู้กรอก'];
+const HEAD_REPAIR = ['Timestamp', 'วันที่', 'LOT', 'Model', 'ต้นทาง', 'สาเหตุ', 'จำนวน', 'ระบุเพิ่ม', 'ผู้กรอก'];
 const HEAD_RETURN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'งาน', 'ร้าน', 'รับกลับ', 'ผู้กรอก'];
 const JOB_NAME = { emb: 'ปัก', scr: 'สกรีน' };
 const jobKey_ = v => { const t = String(v || '').trim(); return t === 'scr' || t === 'สกรีน' ? 'scr' : 'emb'; };
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE], [SH_RETURN, HEAD_RETURN], [SH_PLAN, HEAD_PLAN]].forEach(([name, head]) => {
+  [[SH_MASTER, HEAD_MASTER], [SH_OUTPUT, HEAD_OUTPUT], [SH_SEND, HEAD_SEND], [SH_NOTE, HEAD_NOTE], [SH_RETURN, HEAD_RETURN], [SH_PLAN, HEAD_PLAN], [SH_TABLE, HEAD_TABLE], [SH_DONE, HEAD_DONE], [SH_REPAIR, HEAD_REPAIR]].forEach(([name, head]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow() === 0 || name !== SH_MASTER) {
       sh.getRange(1, 1, 1, head.length).setValues([head]);
@@ -55,6 +64,11 @@ function setup() {
   ss.getSheetByName(SH_NOTE).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_RETURN).getRange('B:B').setNumberFormat('@');
   ss.getSheetByName(SH_PLAN).getRange('B:B').setNumberFormat('@');
+  [SH_TABLE, SH_DONE, SH_REPAIR].forEach(n => ss.getSheetByName(n).getRange('B:B').setNumberFormat('@'));
+  // Master_LOT: หัวคอลัมน์ E / F ถ้ายังว่าง
+  const m = ss.getSheetByName(SH_MASTER);
+  if (!m.getRange('E1').getValue()) m.getRange('E1').setValue('ปัก');
+  if (!m.getRange('F1').getValue()) m.getRange('F1').setValue('สกรีน');
   ss.getSheetByName(SH_MASTER).getRange('A:A').setNumberFormat('@');
 }
 
@@ -88,6 +102,8 @@ function doPost(e) {
       // หมายเหตุอื่นๆ ของรอบนี้ (1 ข้อความต่อการกดบันทึก)
       const note = String(d.note || '').trim();
       if (note) append_(SH_NOTE, [[now, date, d.table || '', note, who]]);
+      // วิธีปูผ้า + จำนวนคนของโต๊ะ (1 แถวต่อการกดบันทึก ใช้แถวล่าสุดของวัน)
+      if (d.hand || d.machine || Number(d.people) > 0) append_(SH_TABLE, [[now, date, d.table || '', d.hand ? 'Y' : '', d.machine ? 'Y' : '', Number(d.people) || '', who]]);
     } else if (d.action === 'CUTTING_SEND') {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
@@ -97,6 +113,12 @@ function doPost(e) {
       const out = rows.filter(r => Number(r.qty) > 0).map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         JOB_NAME[jobKey_(r.job)], String(r.vendor || '').trim(), Number(r.qty) || 0, who]);
       append_(SH_RETURN, out);
+    } else if (d.action === 'CUTTING_DONE') {
+      append_(SH_DONE, rows.map(r => [now, date, norm_(r.lot), r.model || '', who]));
+    } else if (d.action === 'CUTTING_REPAIR') {
+      // 1 แถวต่อ 1 สาเหตุ
+      append_(SH_REPAIR, (d.items || []).filter(x => Number(x.qty) > 0).map(x =>
+        [now, date, norm_(d.lot), d.model || '', x.source || '', x.reason || '', Number(x.qty) || 0, x.detail || '', who]));
     } else if (d.action === 'CUTTING_PLAN') {
       // แผนตัดคร่าวๆ: วันนี้จะตัดรุ่นไหนบ้าง (ไม่มีโต๊ะ ไม่มีจำนวน)
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '', who]);
@@ -141,7 +163,9 @@ function masterMap_() {
   values_(SH_MASTER).forEach(r => {
     const lot = norm_(r[0]);
     // C = Order (ยอดสั่ง เป็นตัวเลข), D = Shipment (วันส่ง)
-    if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), qty: Number(String(r[2]).replace(/,/g, '')) || 0, shipment: dateStr_(r[3]) };
+    // E = ปัก, F = สกรีน (มีค่าอะไรก็ได้ = ต้องทำ)
+    if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), qty: Number(String(r[2]).replace(/,/g, '')) || 0, shipment: dateStr_(r[3]),
+      needEmb: !!String(r[4] || '').trim(), needScr: !!String(r[5] || '').trim() };
   });
   return map;
 }
@@ -159,7 +183,7 @@ function findLot_(lot) {
   // ส่งไป / รับกลับแล้ว แยกตามงาน + ร้าน (ใช้ล็อกไม่ให้รับกลับเกินยอดที่ส่งไปร้านนั้น)
   const shops = shopTrack_().filter(x => x.lot === key)
     .map(x => ({ job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret }));
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
 }
 
 /**
@@ -214,7 +238,8 @@ function dashboard_(from, to) {
     model: (master[lot] && master[lot].model) || model || '',
     shipment: (master[lot] && master[lot].shipment) || dateStr_(shipment) || '',
     orderQty: (master[lot] && master[lot].qty) || 0,
-    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: ''
+    needEmb: !!(master[lot] && master[lot].needEmb), needScr: !!(master[lot] && master[lot].needScr),
+    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
   });
 
   const daily = {};
@@ -282,6 +307,35 @@ function dashboard_(from, to) {
     plans.push({ date: d, lot: lot, model: m.model || String(r[3] || ''), shipment: m.shipment || dateStr_(r[4]), at: r[0] instanceof Date ? r[0].getTime() : 0 });
   });
 
+  // ส่งลงเย็บครบ (วันจบ) · ใช้วันล่าสุดถ้ากรอกซ้ำ
+  values_(SH_DONE).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[2]);
+    if (!lot || !d) return;
+    const L = getLot(lot, r[3], '');
+    if (d > L.done) L.done = d;
+  });
+  // งานตีกลับเปลี่ยนชิ้น: รวมทุกช่วงต่อ LOT + รายการในช่วงที่เลือก
+  const repairs = [];
+  values_(SH_REPAIR).forEach(r => {
+    const d = dateStr_(r[1]), lot = norm_(r[2]), q = Number(r[6]) || 0;
+    if (!lot || !q) return;
+    const L = getLot(lot, r[3], '');
+    L.repair += q;
+    if (inRange(d)) repairs.push({ date: d, lot: lot, model: L.model, source: String(r[4] || ''), reason: String(r[5] || ''), qty: q, detail: String(r[7] || '') });
+  });
+  // โต๊ะตัดรายวัน: รวมทุกครั้งที่บันทึกของ วัน+โต๊ะ (ปูมือ/เครื่อง ติ๊กครั้งไหนก็นับ, จำนวนคนใช้ค่ามากสุด)
+  const tableMap = {};
+  values_(SH_TABLE).forEach(r => {
+    const d = dateStr_(r[1]), t = String(r[2] || '').trim();
+    if (!d || !t || !inRange(d)) return;
+    const x = tableMap[d + '|' + t] || (tableMap[d + '|' + t] = { date: d, table: t, hand: false, machine: false, people: 0 });
+    x.hand = x.hand || !!String(r[3] || '').trim();
+    x.machine = x.machine || !!String(r[4] || '').trim();
+    x.people = Math.max(x.people, Number(r[5]) || 0);
+  });
+  // LOT ที่ลงแผนไว้แต่ยังไม่เริ่มตัด ให้มีในรายการติดตามด้วย
+  values_(SH_PLAN).forEach(r => { const lot = norm_(r[2]); if (lot) getLot(lot, r[3], r[4]); });
+
   const notes = [];
   values_(SH_NOTE).forEach(r => {
     const d = dateStr_(r[1]), t = String(r[3] || '').trim();
@@ -291,6 +345,9 @@ function dashboard_(from, to) {
   return {
     ok: true,
     from: from || '', to: to || '',
+    repairs: repairs.sort((a, b) => b.date.localeCompare(a.date)),
+    tables: Object.keys(tableMap).sort().map(k => tableMap[k]),
+    today: today,
     plans: plans.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     notes: notes.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
     daily: Object.keys(daily).sort().map(k => daily[k]),

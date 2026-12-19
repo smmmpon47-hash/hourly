@@ -17,7 +17,7 @@
     .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
 
     .form-group { margin-bottom: 18px; }
-    label.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
+    label.lbl, span.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
     select, input[type=text], input[type=number] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
     select:focus, input:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
 
@@ -69,6 +69,8 @@
     .shop-pick .vchip small { font-size: .8rem; font-weight: 600; color: #64748b; }
     .shop-pick .vchip input { position: absolute; opacity: 0; pointer-events: none; }
     .vchip.off { opacity: .5; }
+    .table-setup { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; align-items: end; }
+    .spread-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .shop-none { grid-column: 1 / -1; font-size: .92rem; font-weight: 600; color: #b45309; padding: 2px 4px; }
     .ret-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .ret-stat > div { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 6px 4px; text-align: center; }
@@ -130,6 +132,19 @@
         <option value="B">โต๊ะ B</option>
       </select>
     </div>
+    <div class="form-group table-setup">
+      <div>
+        <span class="lbl">วิธีปูผ้า <small style="font-weight:600;color:#64748b">(ติ๊กได้ทั้งคู่)</small></span>
+        <div class="spread-pick">
+          <label class="vchip"><input type="checkbox" id="spHand"><span>ปูมือ</span></label>
+          <label class="vchip"><input type="checkbox" id="spMachine"><span>ปูเครื่อง</span></label>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="people">จำนวนคน</label>
+        <input type="number" id="people" class="slot-input" min="1" max="50" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
     <div class="section-title">ยอดที่ตัดได้วันนี้</div>
     <div id="cutList"></div>
     <button type="button" class="btn-add" onclick="addCutRow()">+ เพิ่ม LOT</button>
@@ -159,7 +174,7 @@
 
   <!-- แท็บ 3: รับกลับปัก / สกรีน -->
   <div class="prod-page" id="pageRet">
-    <div class="info-banner">กรอก LOT เลือกงานและร้าน แล้วใส่จำนวนที่รับกลับ • รับกลับเกินยอดที่ส่งไปร้านนั้นไม่ได้</div>
+    <div class="info-banner">กรอก LOT เลือกงานและร้าน แล้วใส่จำนวนที่รับกลับ • งานที่ส่งไปก่อนเริ่มใช้ระบบก็บันทึกได้</div>
     <div id="retList"></div>
     <button type="button" class="btn-add" onclick="addRetRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
@@ -247,7 +262,7 @@
       if (!lot) { sub.className = 'model-subtext miss'; sub.textContent = 'กรอก LOT แล้ว Model จะขึ้นเอง'; }
       else if (!d) { sub.className = 'model-subtext'; sub.textContent = 'กำลังค้นหา LOT...'; }
       else if (d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; }
-      else if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; }
+      else if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = isRet ? 'ไม่พบใน Master_LOT · ยังบันทึกรับกลับได้ (เช่น งานที่ส่งไปก่อนเริ่มใช้ระบบ)' : 'ไม่พบ LOT นี้ใน Master_LOT'; }
       else { sub.className = 'model-subtext'; sub.textContent = `${d.model || '-'} • Ship ${dmy(d.shipment)}`; }
 
       if (isRet) { const e = refreshRet_(row, d, usedInForm); if (e && !firstError) firstError = e; return; }
@@ -449,52 +464,57 @@
 
   // ร้านของงานที่เลือก: เฉพาะร้านที่ LOT นี้เคยส่งไป (ส่งไป / รับกลับแล้ว / ค้าง)
   function refreshRet_(row, d, usedInForm) {
+    // ร้านให้เลือกได้ทุกร้านเสมอ (งานที่ส่งไปก่อนเริ่มใช้ระบบจะไม่มีบันทึกส่ง)
+    // ถ้ามีบันทึกส่งไว้ จะโชว์ ส่งไป / รับกลับแล้ว / ค้าง และเตือนเมื่อรับเกิน แต่ไม่บล็อก
     const orderEl = row.querySelector('.slot-order-text');
     const qtyEl = row.querySelector('.ret-qty');
     const wrap = row.querySelector('.shop-wrap'), pick = row.querySelector('.shop-pick');
     const stat = row.querySelector('.ret-stat');
     orderEl.className = 'slot-order-text'; orderEl.textContent = '';
     qtyEl.classList.remove('order-over');
-    const ok = !!(d && d.found);
+    const ok = !!(d && !d.error);
     const shops = ok && Array.isArray(d.shops) ? d.shops : [];
-    // งานที่ LOT นี้ไม่เคยส่ง ทำให้จาง · ถ้าส่งไปแค่งานเดียว เลือกให้เลย
+    row.querySelectorAll('.job-pick input').forEach(i => i.closest('.vchip').classList.remove('off'));
     const jobsSent = JOBS.map(([k]) => k).filter(k => shops.some(x => x.job === k));
-    row.querySelectorAll('.job-pick input').forEach(i => i.closest('.vchip').classList.toggle('off', ok && jobsSent.indexOf(i.value) < 0));
     if (ok && jobsSent.length === 1 && !pickedJob_(row)) row.querySelector(`.job-pick input[value="${jobsSent[0]}"]`).checked = true;
 
     const job = pickedJob_(row);
-    if (!ok || !job) { wrap.hidden = true; stat.hidden = true; pick.innerHTML = ''; delete row.dataset.shopKey;
-      if (ok && !Array.isArray(d.shops)) { orderEl.classList.add('error'); orderEl.textContent = 'Apps Script ยังเป็นเวอร์ชันเก่า (ยังไม่มีรับกลับ) แจ้งแอดมินให้ Deploy ใหม่'; return 'Apps Script ยังไม่รองรับรับกลับ'; }
-      if (ok && !shops.length) { orderEl.classList.add('warn'); orderEl.textContent = 'LOT นี้ยังไม่มีการส่งปัก / สกรีน'; }
-      return '';
-    }
-    const list = shops.filter(x => x.job === job);
+    if (!ok || !job) { wrap.hidden = true; stat.hidden = true; pick.innerHTML = ''; delete row.dataset.shopKey; return ''; }
+    const rec = shops.filter(x => x.job === job);
+    const names = Array.from(new Set(VENDORS.concat(rec.map(x => x.vendor))));
+    const list = names.map(v => rec.find(x => x.vendor === v) || { vendor: v, sent: 0, ret: 0, out: 0, none: true });
     const key = row.dataset.lot + '|' + job + '|' + list.map(x => x.vendor + ':' + x.out).join(',');
     if (row.dataset.shopKey !== key) {
       const prev = pickedShop_(row);
+      const only = rec.filter(x => x.out > 0);
       row.dataset.shopKey = key;
-      pick.innerHTML = list.length ? list.map(x =>
-        `<label class="vchip${x.out > 0 ? '' : ' off'}"><input type="radio" name="${row.dataset.shopName}" value="${escH(x.vendor)}"${x.vendor === prev || list.length === 1 ? ' checked' : ''}><span>${escH(x.vendor)}</span><small>${x.out > 0 ? 'ค้าง ' + fmt(x.out) : 'รับครบแล้ว'}</small></label>`).join('')
-        : `<div class="shop-none">LOT นี้ยังไม่มีการส่ง${job === 'emb' ? 'ปัก' : 'สกรีน'}ไปร้านไหน</div>`;
+      pick.innerHTML = list.map(x =>
+        `<label class="vchip"><input type="radio" name="${row.dataset.shopName}" value="${escH(x.vendor)}"${x.vendor === prev || (!prev && only.length === 1 && only[0].vendor === x.vendor) ? ' checked' : ''}><span>${escH(x.vendor)}</span><small>${x.none ? 'ไม่มีบันทึกส่ง' : x.out > 0 ? 'ค้าง ' + fmt(x.out) : 'รับครบแล้ว'}</small></label>`).join('');
     }
     wrap.hidden = false;
     const shop = pickedShop_(row);
     const s = list.find(x => x.vendor === shop);
     if (!s) { stat.hidden = true; return ''; }
+    const name = (job === 'emb' ? 'ปัก' : 'สกรีน') + ' ' + shop;
+    const val = Number(qtyEl.value) || 0;
+    if (s.none) {
+      stat.hidden = true;
+      orderEl.classList.add('warn');
+      orderEl.textContent = `ไม่มีบันทึกส่ง${name}ในระบบ (อาจส่งไปก่อนเริ่มใช้ระบบ) · บันทึกได้ ไม่ล็อกยอด`;
+      return '';
+    }
     const k = row.dataset.lot + '|' + job + '|' + shop + '|ret';
     const before = usedInForm[k] || 0;
     const left = (Number(s.out) || 0) - before;     // ค้างที่ร้าน หลังหักแถวก่อนหน้าในฟอร์มนี้
-    const val = Number(qtyEl.value) || 0;
-    usedInForm[k] = before + Math.min(val, Math.max(left, 0));
+    usedInForm[k] = before + val;
     stat.hidden = false;
     row.querySelector('.s-sent').textContent = fmt(s.sent);
     row.querySelector('.s-ret').textContent = fmt((Number(s.ret) || 0) + before);
     row.querySelector('.s-out').textContent = fmt(Math.max(left, 0));
-    const name = (job === 'emb' ? 'ปัก' : 'สกรีน') + ' ' + shop;
     if (val > left) {
-      qtyEl.classList.add('order-over'); orderEl.classList.add('error');
-      orderEl.textContent = left > 0 ? `เกิน! ${name} ค้างอยู่แค่ ${fmt(left)} ตัว` : `เกิน! ${name} รับกลับครบแล้ว`;
-      return `LOT ${row.dataset.lot} ${name} รับกลับได้อีกไม่เกิน ${fmt(Math.max(left, 0))} ตัว`;
+      qtyEl.classList.add('order-over'); orderEl.classList.add('warn');
+      orderEl.textContent = `รับเกินยอดที่บันทึกส่งไว้ ${fmt(val - Math.max(left, 0))} ตัว · ถ้ามีส่งไปก่อนเริ่มใช้ระบบ บันทึกได้ ถ้าไม่ใช่ให้ตรวจจำนวนอีกครั้ง`;
+      return '';
     }
     if (val) orderEl.textContent = val === left ? `รับครบ ${name} แล้ว` : `หลังรับครั้งนี้ ค้างที่ร้านอีก ${fmt(left - val)} ตัว`;
     return '';
@@ -518,7 +538,7 @@
     for (const r of document.querySelectorAll('.ret-row')) {
       const l = lotOf_(r), job = pickedJob_(r), shop = pickedShop_(r), qty = Number(r.querySelector('.ret-qty').value) || 0;
       if (!l.lot && !qty) continue;
-      if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
+      if (!l.lot || !l.d || l.d.error) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!job) return setStatus(`เลือกงานปักหรือสกรีนของ LOT ${l.lot}`, false);
       if (!shop) return setStatus(`เลือกร้านของ LOT ${l.lot}`, false);
       if (!(qty > 0)) return setStatus(`ใส่จำนวนรับกลับของ LOT ${l.lot}`, false);
@@ -589,6 +609,10 @@
     if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
     const table = document.getElementById('table').value;
     if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
+    const hand = document.getElementById('spHand').checked, machine = document.getElementById('spMachine').checked;
+    const people = Number(document.getElementById('people').value) || 0;
+    if (!hand && !machine) return setStatus('ติ๊กวิธีปูผ้า: ปูมือ หรือ ปูเครื่อง', false);
+    if (!(people > 0)) { document.getElementById('people').focus(); return setStatus('ใส่จำนวนคนของโต๊ะ ' + table, false); }
 
     const rowsEl = Array.from(document.querySelectorAll('.cut-row')).filter(r => r.dataset.lot || r.querySelector('.qty').value);
     const note = document.getElementById('cutNote').value.trim();
@@ -614,7 +638,7 @@
           qty: Number(r.querySelector('.qty').value) || 0 };
       });
       prog.label('กำลังบันทึก');
-      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, updatedBy: reporter_() });
+      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, hand, machine, people, updatedBy: reporter_() });
       rows.forEach(x => { delete lotInfo[x.lot]; });
       setStatus(rows.length ? `บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว${note ? ' พร้อมหมายเหตุ' : ''}` : 'บันทึกหมายเหตุแล้ว', true);
       document.getElementById('cutList').innerHTML = ''; addCutRow(); document.getElementById('cutNote').value = '';

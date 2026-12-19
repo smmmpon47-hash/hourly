@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>แผนตัดประจำวัน</title>
+  <title>แผนตัดและสรุปงาน</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -50,40 +50,92 @@
     .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
     .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
     @media (max-width: 380px) { .card { padding: 20px 14px; } .header-title { font-size: 1.3rem; } }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 0 0 18px; }
+    .tab { border: 0; background: transparent; color: #64748b; font-size: .92rem; font-weight: 700; line-height: 1.25; padding: 9px 4px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .tab.on { background: #fff; color: #0f766e; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+    .page { display: none; } .page.on { display: block; }
+    .src-h { font-size: .8rem; font-weight: 800; color: #64748b; margin: 12px 0 6px 2px; letter-spacing: .02em; }
+    .src-h:first-child { margin-top: 0; }
+    .reason { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; align-items: center; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 6px 6px 6px 12px; margin-bottom: 8px; }
+    .reason.on { border-color: #99f6e4; background: #f0fdfa; }
+    .reason .r-detail { grid-column: 1 / -1; font-size: .95rem; padding: 10px 12px; }
+    .rchk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; color: #334155; cursor: pointer; }
+    .rchk input { width: 22px; height: 22px; margin: 0; accent-color: #0d9488; flex: none; }
+    .r-qty { padding: 10px 8px !important; text-align: center; font-weight: 700; font-size: 1.1rem !important; }
+    .r-qty:disabled { background: #f1f5f9; }
+    input[type=number] { width: 100%; border: 1.8px solid #cbd5e1; border-radius: 12px; outline: none; color: #0f172a; }
+    input[type=number]:focus { border-color: #0d9488; box-shadow: 0 0 0 3.5px rgba(13,148,136,.2); }
   </style>
 </head>
+
 <body>
 <div class="card">
   <div class="header-top-row">
-    <h2 class="header-title">แผนตัดประจำวัน</h2>
+    <h2 class="header-title">แผนตัดและสรุปงาน</h2>
     <div class="date-badge" id="dateBadge">--/--/----</div>
   </div>
-
-  <div class="info-banner">ลงคร่าวๆ ว่าวันนี้จะตัดรุ่นไหนบ้าง • ไม่ต้องใส่จำนวนหรือโต๊ะ แค่พิมพ์ LOT</div>
 
   <div class="form-group">
     <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
     <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
   </div>
 
-  <div class="form-group">
-    <span class="lbl">แผนของวัน</span>
-    <div class="seg" role="group" aria-label="แผนของวัน">
-      <button type="button" id="dayToday" class="on" onclick="pickDay(0)">วันนี้</button>
-      <button type="button" id="dayTomorrow" onclick="pickDay(1)">พรุ่งนี้</button>
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab on" id="tabPlan" role="tab" onclick="switchTab('plan')">แผนวันนี้</button>
+    <button type="button" class="tab" id="tabDone" role="tab" onclick="switchTab('done')">ส่งลงเย็บครบ</button>
+    <button type="button" class="tab" id="tabRepair" role="tab" onclick="switchTab('repair')">สรุปงานซ่อม</button>
+  </div>
+
+  <!-- แท็บ 1: แผนวันนี้ -->
+  <div class="page on" id="pagePlan">
+    <div class="info-banner">ลงคร่าวๆ ว่าวันนี้จะตัดรุ่นไหนบ้าง • ไม่ต้องใส่จำนวนหรือโต๊ะ แค่พิมพ์ LOT</div>
+    <div class="form-group">
+      <span class="lbl">แผนของวัน</span>
+      <div class="seg" role="group" aria-label="แผนของวัน">
+        <button type="button" id="dayToday" class="on" onclick="pickDay(0)">วันนี้</button>
+        <button type="button" id="dayTomorrow" onclick="pickDay(1)">พรุ่งนี้</button>
+      </div>
     </div>
+    <div class="lbl">รุ่นที่จะตัด</div>
+    <div id="planList"></div>
+    <button type="button" class="btn-add" onclick="addRow('plan', true)">+ เพิ่ม LOT</button>
+    <div class="sum-box"><span>ลงแผนไว้</span><span class="sum-val" id="planCount">0</span><span>LOT</span></div>
+    <button type="button" class="btn-submit" id="btnPlan" onclick="savePlan()">บันทึกแผนตัด</button>
   </div>
 
-  <div class="lbl">รุ่นที่จะตัด</div>
-  <div id="planList"></div>
-  <button type="button" class="btn-add" onclick="addRow(true)">+ เพิ่ม LOT</button>
-
-  <div class="sum-box">
-    <span>ลงแผนไว้</span>
-    <span class="sum-val" id="planCount">0</span>
-    <span>LOT</span>
+  <!-- แท็บ 2: ส่งลงเย็บครบ -->
+  <div class="page" id="pageDone">
+    <div class="info-banner">กดยืนยันครั้งเดียว<b>ตอนส่งลงเย็บครบ</b>ทั้ง LOT • ใช้เป็นวันจบของรุ่น (นับจากวันแรกที่ตัด)</div>
+    <div class="form-group">
+      <label class="lbl" for="doneDate">วันที่ส่งลงเย็บครบ</label>
+      <input type="date" id="doneDate">
+    </div>
+    <div class="lbl">LOT ที่ส่งครบแล้ว</div>
+    <div id="doneList"></div>
+    <button type="button" class="btn-add" onclick="addRow('done', true)">+ เพิ่ม LOT</button>
+    <div class="sum-box"><span>ส่งครบ</span><span class="sum-val" id="doneCount">0</span><span>LOT</span></div>
+    <button type="button" class="btn-submit" id="btnDone" onclick="saveDone()">บันทึกส่งลงเย็บครบ</button>
   </div>
-  <button type="button" class="btn-submit" id="btnSave" onclick="savePlan()">บันทึกแผนตัด</button>
+
+  <!-- แท็บ 3: สรุปงานซ่อม -->
+  <div class="page" id="pageRepair">
+    <div class="info-banner">กรอกวันที่รุ่นนั้นเย็บเสร็จ • ติ๊กสาเหตุแล้วใส่จำนวนที่ตีกลับมาเปลี่ยนชิ้น</div>
+    <div class="form-group">
+      <label class="lbl" for="repDate">วันที่เย็บเสร็จ</label>
+      <input type="date" id="repDate">
+    </div>
+    <div class="form-group">
+      <label class="lbl" for="repLot">เลข LOT</label>
+      <input type="text" id="repLot" class="slot-lot-input" style="width:100%" placeholder="เช่น 27011014" inputmode="numeric" autocomplete="off">
+      <div class="model-subtext" id="repModel" style="padding-left:4px;margin-top:6px"></div>
+      <div class="progress-text" id="repInfo" style="padding-left:4px"></div>
+    </div>
+    <div class="lbl">สาเหตุที่ตีกลับ <small style="font-weight:600;color:#64748b">(เลือกอย่างน้อย 1)</small></div>
+    <div id="reasonList"></div>
+    <div class="sum-box"><span>ตีกลับรวม</span><span class="sum-val" id="repTotal">0</span><span id="repPct">ตัว</span></div>
+    <button type="button" class="btn-submit" id="btnRepair" onclick="saveRepair()">บันทึกสรุปงานซ่อม</button>
+  </div>
+
   <div class="status" id="status" role="status"></div>
 </div>
 
@@ -94,18 +146,44 @@
   const fmt = n => (Number(n) || 0).toLocaleString();
   const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
   const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const todayISO_ = () => isoOf(new Date());
   const planDate_ = () => { const d = new Date(); d.setDate(d.getDate() + dayOffset); return isoOf(d); };
   const urlReady_ = () => SCRIPT_URL && SCRIPT_URL.indexOf('http') === 0;
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // สาเหตุงานซ่อม จัดกลุ่มตามต้นทาง (แก้รายการได้ที่นี่)
+  const REASONS = [
+    ['ผ้า', 'ตำหนิผ้า / ผ้าเสีย'],
+    ['แผนกตัด', 'ตัดผิดขนาด / เบี้ยว'],
+    ['แผนกตัด', 'ชิ้นงานขาด / ไม่ครบ'],
+    ['ร้านปัก / สกรีน', 'ปักเสีย'],
+    ['ร้านปัก / สกรีน', 'สกรีนเสีย'],
+    ['แผนกเย็บ', 'เย็บเสีย / ทำขาด'],
+    ['อื่นๆ', 'อื่นๆ']
+  ];
+
+  let tab = 'plan';
+  function switchTab(t) {
+    tab = t;
+    [['plan', 'Plan'], ['done', 'Done'], ['repair', 'Repair']].forEach(([k, K]) => {
+      document.getElementById('tab' + K).classList.toggle('on', k === t);
+      document.getElementById('page' + K).classList.toggle('on', k === t);
+    });
+    setStatus(''); badge_();
+  }
+  function badge_() {
+    const v = tab === 'plan' ? planDate_() : tab === 'done' ? document.getElementById('doneDate').value : document.getElementById('repDate').value;
+    document.getElementById('dateBadge').textContent = dmy(v);
+  }
   function pickDay(off) {
     dayOffset = off;
     document.getElementById('dayToday').classList.toggle('on', off === 0);
     document.getElementById('dayTomorrow').classList.toggle('on', off === 1);
-    document.getElementById('dateBadge').textContent = dmy(planDate_());
+    badge_();
   }
-  pickDay(0);
+  ['doneDate', 'repDate'].forEach(id => { const el = document.getElementById(id); el.value = todayISO_(); el.max = todayISO_(); el.addEventListener('change', badge_); });
 
-  // จำชื่อผู้กรอก (ใช้ชื่อเดียวกับหน้ากรอกยอดตัด)
+  // จำชื่อผู้กรอก (ชื่อเดียวกับหน้ากรอกยอดตัด)
   const reporterEl = document.getElementById('reporter');
   try { reporterEl.value = localStorage.getItem('cutting.reporter') || ''; } catch (e) {}
   reporterEl.addEventListener('change', () => { try { localStorage.setItem('cutting.reporter', reporterEl.value.trim()); } catch (e) {} });
@@ -124,22 +202,37 @@
     lotInfo[lot] = d;
     return d;
   }
+  async function ensureLot_(lot) {
+    if (lot && !lotInfo[lot] && urlReady_()) { try { await fetchLot_(lot); } catch (e) { lotInfo[lot] = { error: true }; } }
+    return lotInfo[lot];
+  }
+  // ข้อความสถานะของ LOT ที่ใช้ร่วมกันทุกแท็บ
+  function lotLine_(d) {
+    const order = Number(d.qty) || 0, cut = Number(d.cutDone) || 0;
+    return order ? (cut >= order ? `ตัดครบยอดสั่ง ${fmt(order)} แล้ว` : `ตัดแล้ว ${fmt(cut)} / ยอดสั่ง ${fmt(order)} • เหลือ ${fmt(order - cut)}`) : '';
+  }
+  // งานที่ต้องปัก / สกรีนแต่ยังรับกลับไม่ครบ (ใช้เตือนตอนกดส่งลงเย็บครบ)
+  function shopWarn_(d) {
+    const out = (d.shops || []).filter(x => x.out > 0);
+    const bits = out.map(x => `${x.job === 'emb' ? 'ปัก' : 'สกรีน'} ${x.vendor} ค้าง ${fmt(x.out)}`);
+    if (d.needEmb && !(Number(d.embDone) > 0)) bits.push('ต้องปักแต่ยังไม่มีบันทึกส่งปัก');
+    if (d.needScr && !(Number(d.scrDone) > 0)) bits.push('ต้องสกรีนแต่ยังไม่มีบันทึกส่งสกรีน');
+    return bits.join(' • ');
+  }
+
   async function onLotChange_(row) {
     const input = row.querySelector('.slot-lot-input');
     const lot = input.value.trim().toUpperCase();
     input.value = lot; row.dataset.lot = lot;
-    if (lot && !lotInfo[lot] && urlReady_()) {
-      row.querySelector('.model-subtext').className = 'model-subtext';
-      row.querySelector('.model-subtext').textContent = 'กำลังค้นหา LOT...';
-      try { await fetchLot_(lot); } catch (e) { lotInfo[lot] = { error: true }; }
-    }
-    refresh_();
+    if (lot && !lotInfo[lot]) { row.querySelector('.model-subtext').className = 'model-subtext'; row.querySelector('.model-subtext').textContent = 'กำลังค้นหา LOT...'; }
+    await ensureLot_(lot);
+    refresh_(row.dataset.kind);
   }
 
-  function refresh_() {
+  function refresh_(kind) {
     const seen = {};
     let count = 0, firstErr = '';
-    document.querySelectorAll('.plan-row').forEach((row, i) => {
+    document.querySelectorAll(`.row-${kind}`).forEach((row, i) => {
       row.querySelector('.no').textContent = i + 1;
       const lot = row.dataset.lot || '', d = lot ? lotInfo[lot] : null;
       const input = row.querySelector('.slot-lot-input'), sub = row.querySelector('.model-subtext'), prog = row.querySelector('.progress-text');
@@ -155,20 +248,24 @@
       if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; firstErr = firstErr || `ไม่พบ LOT ${lot}`; return; }
       sub.className = 'model-subtext';
       sub.textContent = `${d.model || '-'}${d.shipment ? ' • Ship ' + dmy(d.shipment) : ''}`;
-      const order = Number(d.qty) || 0, cut = Number(d.cutDone) || 0;
-      if (order) {
-        prog.textContent = cut >= order ? `ตัดครบยอดสั่ง ${fmt(order)} แล้ว` : `ตัดแล้ว ${fmt(cut)} / ยอดสั่ง ${fmt(order)} • เหลือ ${fmt(order - cut)}`;
-        if (cut >= order) prog.classList.add('done');
+      if (kind === 'done') {
+        const w = shopWarn_(d);
+        prog.textContent = w ? `ยังไม่ครบ: ${w}` : lotLine_(d);
+        if (w) prog.classList.add('done');
+      } else {
+        prog.textContent = lotLine_(d);
+        if ((Number(d.cutDone) || 0) >= (Number(d.qty) || Infinity)) prog.classList.add('done');
       }
       count++;
     });
-    document.getElementById('planCount').textContent = count;
+    document.getElementById(kind + 'Count').textContent = count;
     return firstErr;
   }
 
-  function addRow(focus) {
+  function addRow(kind, focus) {
     const row = document.createElement('div');
-    row.className = 'slot-row plan-row';
+    row.className = `slot-row row-${kind}`;
+    row.dataset.kind = kind;
     row.innerHTML = `
       <div class="row">
         <span class="no"></span>
@@ -179,12 +276,60 @@
       <div class="progress-text"></div>`;
     const input = row.querySelector('.slot-lot-input');
     input.addEventListener('change', () => onLotChange_(row));
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); addRow(true); } });
-    row.querySelector('.slot-del-btn').onclick = () => { row.remove(); if (!document.querySelector('.plan-row')) addRow(); refresh_(); };
-    document.getElementById('planList').appendChild(row);
-    refresh_();
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); addRow(kind, true); } });
+    row.querySelector('.slot-del-btn').onclick = () => { row.remove(); if (!document.querySelector(`.row-${kind}`)) addRow(kind); refresh_(kind); };
+    document.getElementById(kind + 'List').appendChild(row);
+    refresh_(kind);
     if (focus) input.focus();
   }
+
+  /* ---------- แท็บ 3: สาเหตุงานซ่อม ---------- */
+  function buildReasons_() {
+    let last = '';
+    document.getElementById('reasonList').innerHTML = REASONS.map(([src, r], i) => {
+      const head = src !== last ? `<div class="src-h">${escH(src)}</div>` : '';
+      last = src;
+      return head + `<div class="reason" data-i="${i}">
+          <label class="rchk"><input type="checkbox" class="r-on"><span>${escH(r)}</span></label>
+          <input type="number" class="r-qty" min="1" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวน ${escH(r)}" disabled>
+          ${src === 'อื่นๆ' ? '<input type="text" class="r-detail" maxlength="120" placeholder="ระบุสาเหตุ" hidden>' : ''}
+        </div>`;
+    }).join('');
+    document.querySelectorAll('.reason').forEach(el => {
+      const on = el.querySelector('.r-on'), q = el.querySelector('.r-qty'), det = el.querySelector('.r-detail');
+      on.addEventListener('change', () => {
+        q.disabled = !on.checked; el.classList.toggle('on', on.checked);
+        if (det) det.hidden = !on.checked;
+        if (on.checked) q.focus(); else { q.value = ''; if (det) det.value = ''; }
+        calcRepair_();
+      });
+      q.addEventListener('input', calcRepair_);
+    });
+  }
+  function calcRepair_() {
+    let t = 0;
+    document.querySelectorAll('.reason').forEach(el => { if (el.querySelector('.r-on').checked) t += Number(el.querySelector('.r-qty').value) || 0; });
+    document.getElementById('repTotal').textContent = fmt(t);
+    const d = lotInfo[repLot_()], order = d && d.found ? Number(d.qty) || 0 : 0;
+    document.getElementById('repPct').textContent = order && t ? `ตัว (${(t / order * 100).toFixed(1)}% ของ ${fmt(order)})` : 'ตัว';
+    return t;
+  }
+  const repLotEl = document.getElementById('repLot');
+  const repLot_ = () => repLotEl.value.trim().toUpperCase();
+  repLotEl.addEventListener('change', async () => {
+    const lot = repLot_(); repLotEl.value = lot;
+    const sub = document.getElementById('repModel'), info = document.getElementById('repInfo');
+    info.textContent = '';
+    if (!lot) { sub.className = 'model-subtext miss'; sub.textContent = 'พิมพ์ LOT แล้ว Model จะขึ้นเอง'; return; }
+    sub.className = 'model-subtext'; sub.textContent = 'กำลังค้นหา LOT...';
+    const d = await ensureLot_(lot);
+    repLotEl.classList.toggle('found', !!(d && d.found));
+    if (!d || d.error) { sub.className = 'model-subtext miss'; sub.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; return; }
+    if (!d.found) { sub.className = 'model-subtext miss'; sub.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; return; }
+    sub.textContent = `${d.model || '-'}${d.shipment ? ' • Ship ' + dmy(d.shipment) : ''}`;
+    info.textContent = lotLine_(d);
+    calcRepair_();
+  });
 
   /* ---------- บันทึก ---------- */
   function startSaveProgress_(btn, label) {
@@ -199,33 +344,80 @@
       stop: reset
     };
   }
-
-  async function savePlan() {
-    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false);
-    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
-    const rowsEl = Array.from(document.querySelectorAll('.plan-row')).filter(r => r.dataset.lot);
-    if (!rowsEl.length) return setStatus('ยังไม่มี LOT ในแผน', false);
-    const err = refresh_();
-    if (err) return setStatus('บันทึกไม่ได้: ' + err, false);
-    const rows = rowsEl.map(r => { const d = lotInfo[r.dataset.lot]; return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '' }; });
-
-    const btn = document.getElementById('btnSave');
-    const prog = startSaveProgress_(btn, 'กำลังบันทึก');
+  async function send_(btnId, payload, onOk) {
+    const prog = startSaveProgress_(document.getElementById(btnId), 'กำลังบันทึก');
     let ok = false;
     try {
       await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: 'CUTTING_PLAN', date: planDate_(), rows, updatedBy: reporter_() }) });
-      setStatus(`บันทึกแผนวันที่ ${dmy(planDate_())} แล้ว ${rows.length} LOT`, true);
-      document.getElementById('planList').innerHTML = ''; addRow();
-      ok = true;
+        body: JSON.stringify(Object.assign({ updatedBy: reporter_() }, payload)) });
+      onOk(); ok = true;
     } catch (e) {
       setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false);
     } finally {
       if (ok) await prog.finish(); else prog.stop();
     }
   }
+  function common_() {
+    if (!urlReady_()) { setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน cutting-config.js', false); return false; }
+    if (!reporter_()) { reporterEl.focus(); setStatus('กรุณาใส่ชื่อผู้กรอก', false); return false; }
+    return true;
+  }
+  function listRows_(kind) {
+    const rowsEl = Array.from(document.querySelectorAll(`.row-${kind}`)).filter(r => r.dataset.lot);
+    if (!rowsEl.length) { setStatus('ยังไม่มี LOT', false); return null; }
+    const err = refresh_(kind);
+    if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return null; }
+    return rowsEl.map(r => { const d = lotInfo[r.dataset.lot]; return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '' }; });
+  }
 
-  addRow();
+  function savePlan() {
+    if (!common_()) return;
+    const rows = listRows_('plan'); if (!rows) return;
+    send_('btnPlan', { action: 'CUTTING_PLAN', date: planDate_(), rows }, () => {
+      setStatus(`บันทึกแผนวันที่ ${dmy(planDate_())} แล้ว ${rows.length} LOT`, true);
+      document.getElementById('planList').innerHTML = ''; addRow('plan');
+    });
+  }
+  function saveDone() {
+    if (!common_()) return;
+    const date = document.getElementById('doneDate').value;
+    if (!date) return setStatus('เลือกวันที่ส่งลงเย็บครบ', false);
+    const rows = listRows_('done'); if (!rows) return;
+    send_('btnDone', { action: 'CUTTING_DONE', date, rows }, () => {
+      setStatus(`บันทึกส่งลงเย็บครบ ${rows.length} LOT (วันที่ ${dmy(date)}) แล้ว`, true);
+      rows.forEach(x => delete lotInfo[x.lot]);
+      document.getElementById('doneList').innerHTML = ''; addRow('done');
+    });
+  }
+  function saveRepair() {
+    if (!common_()) return;
+    const date = document.getElementById('repDate').value;
+    if (!date) return setStatus('เลือกวันที่เย็บเสร็จ', false);
+    const lot = repLot_(), d = lotInfo[lot];
+    if (!lot || !d || !d.found) { repLotEl.focus(); return setStatus('ใส่ LOT ให้ถูกต้องก่อน', false); }
+    const items = [];
+    for (const el of document.querySelectorAll('.reason')) {
+      if (!el.querySelector('.r-on').checked) continue;
+      const [source, reason] = REASONS[Number(el.dataset.i)];
+      const qty = Number(el.querySelector('.r-qty').value) || 0;
+      const det = el.querySelector('.r-detail'), detail = det ? det.value.trim() : '';
+      if (!(qty > 0)) { el.querySelector('.r-qty').focus(); return setStatus(`ใส่จำนวนของ "${reason}"`, false); }
+      if (det && !detail) { det.focus(); return setStatus('ระบุสาเหตุของ "อื่นๆ"', false); }
+      items.push({ source, reason, qty, detail });
+    }
+    if (!items.length) return setStatus('เลือกสาเหตุอย่างน้อย 1 อย่าง', false);
+    const total = items.reduce((a, x) => a + x.qty, 0);
+    send_('btnRepair', { action: 'CUTTING_REPAIR', date, lot, model: d.model || '', items }, () => {
+      setStatus(`บันทึกงานซ่อม LOT ${lot} รวม ${fmt(total)} ตัว (${items.length} สาเหตุ) แล้ว`, true);
+      repLotEl.value = ''; repLotEl.classList.remove('found');
+      document.getElementById('repModel').textContent = ''; document.getElementById('repInfo').textContent = '';
+      buildReasons_(); calcRepair_();
+    });
+  }
+
+  pickDay(0);
+  buildReasons_();
+  addRow('plan'); addRow('done');
 </script>
 </body>
 </html>
