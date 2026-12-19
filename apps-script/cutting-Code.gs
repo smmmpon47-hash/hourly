@@ -38,7 +38,7 @@ const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล
 
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
-const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก'];
+const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก', 'วิธีปูผ้า'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
 const HEAD_PLAN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
 const HEAD_TABLE = ['Timestamp', 'วันที่', 'โต๊ะ', 'ปูมือ', 'ปูเครื่อง', 'จำนวนคน', 'ผู้กรอก'];
@@ -97,13 +97,14 @@ function doPost(e) {
 
     if (d.action === 'CUTTING_OUTPUT') {
       const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '',
-        Number(r.qty) || 0, r.note || '', who]);
+        Number(r.qty) || 0, r.note || '', who, r.method || '']);
       append_(SH_OUTPUT, out);
       // หมายเหตุอื่นๆ ของรอบนี้ (1 ข้อความต่อการกดบันทึก)
       const note = String(d.note || '').trim();
       if (note) append_(SH_NOTE, [[now, date, d.table || '', note, who]]);
-      // วิธีปูผ้า + จำนวนคนของโต๊ะ (1 แถวต่อการกดบันทึก ใช้แถวล่าสุดของวัน)
-      if (d.hand || d.machine || Number(d.people) > 0) append_(SH_TABLE, [[now, date, d.table || '', d.hand ? 'Y' : '', d.machine ? 'Y' : '', Number(d.people) || '', who]]);
+      // จำนวนคนของโต๊ะ + วิธีปูผ้าที่ใช้ในรอบนี้ (สรุปจากรายรุ่น) · 1 แถวต่อการกดบันทึก
+      const hand = d.hand || rows.some(r => r.method === 'ปูมือ'), machine = d.machine || rows.some(r => r.method === 'ปูเครื่อง');
+      if (hand || machine || Number(d.people) > 0) append_(SH_TABLE, [[now, date, d.table || '', hand ? 'Y' : '', machine ? 'Y' : '', Number(d.people) || '', who]]);
     } else if (d.action === 'CUTTING_SEND') {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
         Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
@@ -257,7 +258,7 @@ function dashboard_(from, to) {
       daily[d] = daily[d] || { date: d, A: 0, B: 0, other: 0 };
       if (t === 'A' || t === 'B') daily[d][t] += qty; else daily[d].other += qty;
       cuts.push({ date: d, table: t, lot: lot, model: L.model, shipment: L.shipment, qty: qty,
-        note: String(r[7] || ''), by: String(r[8] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
+        note: String(r[7] || ''), by: String(r[8] || ''), method: String(r[9] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
     }
   });
 

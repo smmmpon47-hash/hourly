@@ -69,7 +69,8 @@
     .shop-pick .vchip small { font-size: .8rem; font-weight: 600; color: #64748b; }
     .shop-pick .vchip input { position: absolute; opacity: 0; pointer-events: none; }
     .vchip.off { opacity: .5; }
-    .table-setup { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; align-items: end; }
+    .table-setup { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: end; }
+    .spread-pick .lbl-s { grid-column: 1 / -1; margin-bottom: -2px; }
     .spread-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .shop-none { grid-column: 1 / -1; font-size: .92rem; font-weight: 600; color: #b45309; padding: 2px 4px; }
     .ret-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -125,24 +126,19 @@
   <div class="prod-page active" id="pageCut">
     <div class="info-banner">กรอกวันละครั้งตอนเย็น • ยอดตัดรวมทุกครั้งจะเกิน Order ของ LOT ไม่ได้</div>
     <div class="form-group">
-      <label class="lbl" for="table">โต๊ะตัด</label>
-      <select id="table">
-        <option value="">-- เลือกโต๊ะ --</option>
-        <option value="A">โต๊ะ A</option>
-        <option value="B">โต๊ะ B</option>
-      </select>
-    </div>
-    <div class="form-group table-setup">
-      <div>
-        <span class="lbl">วิธีปูผ้า <small style="font-weight:600;color:#64748b">(ติ๊กได้ทั้งคู่)</small></span>
-        <div class="spread-pick">
-          <label class="vchip"><input type="checkbox" id="spHand"><span>ปูมือ</span></label>
-          <label class="vchip"><input type="checkbox" id="spMachine"><span>ปูเครื่อง</span></label>
+      <div class="table-setup">
+        <div>
+          <label class="lbl" for="table">โต๊ะตัด</label>
+          <select id="table">
+            <option value="">-- เลือกโต๊ะ --</option>
+            <option value="A">โต๊ะ A</option>
+            <option value="B">โต๊ะ B</option>
+          </select>
         </div>
-      </div>
-      <div>
-        <label class="lbl" for="people">จำนวนคน</label>
-        <input type="number" id="people" class="slot-input" min="1" max="50" inputmode="numeric" placeholder="0">
+        <div>
+          <label class="lbl" for="people">คนในโต๊ะ</label>
+          <input type="number" id="people" class="slot-input" min="1" max="50" inputmode="numeric" placeholder="0">
+        </div>
       </div>
     </div>
     <div class="section-title">ยอดที่ตัดได้วันนี้</div>
@@ -335,6 +331,7 @@
 
 
   /* ---------- แท็บ 1: ยอดตัด ---------- */
+  let cutSeq = 0;
   function addCutRow() {
     const row = document.createElement('div');
     row.className = 'slot-row cut-row';
@@ -345,6 +342,10 @@
       </div>
       <div class="model-subtext"></div>
       <div class="slot-order-text"></div>
+      <div class="spread-pick" role="radiogroup" aria-label="วิธีปูผ้า"><span class="lbl-s">วิธีปูผ้า</span>
+        <label class="vchip"><input type="radio" name="sp-${++cutSeq}" value="ปูมือ"><span>ปูมือ</span></label>
+        <label class="vchip"><input type="radio" name="sp-${cutSeq}" value="ปูเครื่อง"><span>ปูเครื่อง</span></label>
+      </div>
       <button type="button" class="slot-del-btn" style="align-self:flex-end" aria-label="ลบ LOT นี้">ลบ LOT นี้</button>`;
     bindRow_(row);
     row.querySelector('.qty').addEventListener('input', refreshRows_);
@@ -609,9 +610,7 @@
     if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
     const table = document.getElementById('table').value;
     if (!table) return setStatus('กรุณาเลือกโต๊ะตัด', false);
-    const hand = document.getElementById('spHand').checked, machine = document.getElementById('spMachine').checked;
     const people = Number(document.getElementById('people').value) || 0;
-    if (!hand && !machine) return setStatus('ติ๊กวิธีปูผ้า: ปูมือ หรือ ปูเครื่อง', false);
     if (!(people > 0)) { document.getElementById('people').focus(); return setStatus('ใส่จำนวนคนของโต๊ะ ' + table, false); }
 
     const rowsEl = Array.from(document.querySelectorAll('.cut-row')).filter(r => r.dataset.lot || r.querySelector('.qty').value);
@@ -621,6 +620,7 @@
       const l = lotOf_(r), qty = Number(r.querySelector('.qty').value) || 0;
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!(qty > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
+      if (!r.querySelector('.spread-pick input:checked')) return setStatus(`เลือกวิธีปูผ้าของ LOT ${l.lot}: ปูมือ หรือ ปูเครื่อง`, false);
     }
 
     const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
@@ -635,10 +635,10 @@
       const rows = rowsEl.map(r => {
         const d = lotInfo[r.dataset.lot];
         return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '',
-          qty: Number(r.querySelector('.qty').value) || 0 };
+          qty: Number(r.querySelector('.qty').value) || 0, method: r.querySelector('.spread-pick input:checked').value };
       });
       prog.label('กำลังบันทึก');
-      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, hand, machine, people, updatedBy: reporter_() });
+      await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, people, updatedBy: reporter_() });
       rows.forEach(x => { delete lotInfo[x.lot]; });
       setStatus(rows.length ? `บันทึกยอดตัดแล้ว ${rows.length} LOT รวม ${fmt(rows.reduce((a, x) => a + x.qty, 0))} ตัว${note ? ' พร้อมหมายเหตุ' : ''}` : 'บันทึกหมายเหตุแล้ว', true);
       document.getElementById('cutList').innerHTML = ''; addCutRow(); document.getElementById('cutNote').value = '';
