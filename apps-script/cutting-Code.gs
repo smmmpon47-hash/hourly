@@ -164,9 +164,9 @@ function masterMap_() {
   values_(SH_MASTER).forEach(r => {
     const lot = norm_(r[0]);
     // C = Order (ยอดสั่ง เป็นตัวเลข), D = Shipment (วันส่ง)
-    // E = ปัก, F = สกรีน (มีค่าอะไรก็ได้ = ต้องทำ)
+    // E = ปัก, F = สกรีน (มีค่าอะไรก็ได้ = ต้องทำ), G = LINE (ไลน์เย็บที่รับงาน)
     if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), qty: Number(String(r[2]).replace(/,/g, '')) || 0, shipment: dateStr_(r[3]),
-      needEmb: !!String(r[4] || '').trim(), needScr: !!String(r[5] || '').trim() };
+      needEmb: !!String(r[4] || '').trim(), needScr: !!String(r[5] || '').trim(), line: String(r[6] || '').trim() };
   });
   return map;
 }
@@ -184,7 +184,7 @@ function findLot_(lot) {
   // ส่งไป / รับกลับแล้ว แยกตามงาน + ร้าน (ใช้ล็อกไม่ให้รับกลับเกินยอดที่ส่งไปร้านนั้น)
   const shops = shopTrack_().filter(x => x.lot === key)
     .map(x => ({ job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret }));
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, line: m.line, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
 }
 
 /**
@@ -240,6 +240,7 @@ function dashboard_(from, to) {
     shipment: (master[lot] && master[lot].shipment) || dateStr_(shipment) || '',
     orderQty: (master[lot] && master[lot].qty) || 0,
     needEmb: !!(master[lot] && master[lot].needEmb), needScr: !!(master[lot] && master[lot].needScr),
+    line: (master[lot] && master[lot].line) || '',
     cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
   });
 
