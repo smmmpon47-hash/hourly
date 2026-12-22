@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>งานตัวอย่างส่งฟอก</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://script.google.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="washing-config.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
+    body { background-color: #2e2350; min-height: 100vh; margin: 0; padding: 20px 15px; display: flex; justify-content: center; align-items: flex-start; color: #0f172a; }
+    .card { background: #fff; padding: 24px 22px; border-radius: 24px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .header-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .header-title { font-size: 1.45rem; font-weight: 700; color: #7c3aed; margin: 0; }
+    .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
+
+    .form-group { margin-bottom: 16px; }
+    label.lbl { display: block; font-weight: 600; margin-bottom: 7px; color: #1e293b; font-size: 1rem; }
+    .lbl small { font-weight: 500; color: #94a3b8; font-size: .85rem; }
+    select, input[type=text], input[type=number], input[type=date], textarea { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
+    textarea { resize: vertical; min-height: 70px; line-height: 1.4; }
+    select:focus, input:focus, textarea:focus { border-color: #7c3aed; box-shadow: 0 0 0 3.5px rgba(124,58,237,.18); }
+    .smpl-input { font-weight: 700; font-size: 1.15rem !important; letter-spacing: .02em; text-transform: uppercase; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: .88rem; color: #7c3aed; font-weight: 600; margin: 6px 0 0 4px; }
+    .hint:empty { display: none; }
+    [hidden] { display: none !important; }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1eefb; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
+    .tab-btn { border: 0; background: transparent; color: #64748b; font-size: 1rem; font-weight: 700; padding: 9px 6px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .tab-btn.active { background: #fff; color: #6d28d9; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+    .tab-btn .n { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: .8rem; }
+    .page { display: none; } .page.active { display: block; }
+
+    .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .chip { border: 1.8px solid #cbd5e1; background: #fff; color: #475569; font-size: 1.02rem; font-weight: 700; border-radius: 14px; min-height: 48px; cursor: pointer; }
+    .chip.on { border-color: #7c3aed; background: #f5f3ff; color: #6d28d9; }
+
+    .info-banner { background: #f5f3ff; border-radius: 14px; padding: 11px 15px; margin-bottom: 16px; font-size: .93rem; color: #5b21b6; font-weight: 600; line-height: 1.45; }
+    .sec { font-size: .95rem; font-weight: 700; color: #334155; margin: 20px 0 10px; }
+
+    .item { border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
+    .item.open { border-color: #c4b5fd; background: #faf9ff; }
+    .item-head { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .item .t { font-size: 1.1rem; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+    .item .s { font-size: .88rem; color: #64748b; font-weight: 600; margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }
+    .item .q { font-size: 1.15rem; font-weight: 700; white-space: nowrap; text-align: right; }
+    .item .q small { display: block; font-size: .8rem; color: #94a3b8; font-weight: 600; }
+    .item .q .late { color: #dc2626; }
+    .item-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #ddd6fe; }
+    .vchip { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; font-weight: 700; color: #6d28d9; background: #f3f0ff; border-radius: 999px; padding: 1px 9px; }
+    .ref { font-size: .88rem; color: #92400e; background: #fffbeb; border-radius: 10px; padding: 4px 9px; margin-top: 6px; display: inline-block; font-weight: 600; }
+    .check { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #334155; margin: 4px 0 14px; cursor: pointer; }
+    .check input { width: 22px; height: 22px; accent-color: #7c3aed; }
+    .row-act { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+    .row-act input { flex: 1; min-width: 0; padding: 9px 12px; font-size: 1rem; }
+    .btn-s { border: 0; background: #ede9fe; color: #6d28d9; font-weight: 700; font-size: .92rem; border-radius: 11px; padding: 0 14px; min-height: 42px; cursor: pointer; white-space: nowrap; }
+    .none { text-align: center; color: #94a3b8; font-weight: 600; padding: 18px 0; }
+
+    .btn-submit { width: 100%; padding: 15px; background: #7c3aed; color: #fff; border: 0; border-radius: 16px; font-size: 1.12rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(124,58,237,.35); }
+    .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: wait; }
+    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
+    .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
+    .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    @media (max-width: 380px) { .card { padding: 20px 14px; } .header-title { font-size: 1.25rem; } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header-top-row">
+    <h2 class="header-title">งานตัวอย่างส่งฟอก</h2>
+    <div class="date-badge" id="dateBadge">--/--/----</div>
+  </div>
+
+  <div class="form-group">
+    <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
+    <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" id="tabSend" onclick="switchTab('send')">ส่งฟอก</button>
+    <button type="button" class="tab-btn" id="tabRet" onclick="switchTab('ret')">รับกลับ <span class="n" id="pendN">0</span></button>
+  </div>
+
+  <!-- แท็บ 1: ส่งฟอก -->
+  <div class="page active" id="pageSend">
+    <div class="two">
+      <div class="form-group">
+        <label class="lbl" for="sDate">วันที่ส่ง</label>
+        <input type="date" id="sDate">
+      </div>
+      <div class="form-group">
+        <label class="lbl" for="sSmpl">SMPL</label>
+        <input type="text" id="sSmpl" class="smpl-input" placeholder="เลข SMPL" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="lbl">งานที่ส่ง</label>
+      <div class="chips" id="typeChips">
+        <button type="button" class="chip on" data-v="ตัวอย่าง">ตัวอย่าง</button>
+        <button type="button" class="chip" data-v="Sizeset">Sizeset</button>
+      </div>
+    </div>
+    <div class="two">
+      <div class="form-group">
+        <label class="lbl" for="sRound">ครั้งที่</label>
+        <input type="number" id="sRound" min="1" inputmode="numeric" value="1">
+      </div>
+      <div class="form-group">
+        <label class="lbl" for="sQty">จำนวน (ตัว)</label>
+        <input type="number" id="sQty" min="1" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <p class="hint" id="roundHint"></p>
+    <div class="form-group">
+      <label class="lbl" for="sVendor">โรงฟอก</label>
+      <select id="sVendor"></select>
+      <input type="text" id="sVendorOther" placeholder="พิมพ์ชื่อโรงฟอก" style="margin-top:8px" hidden>
+    </div>
+    <div class="form-group">
+      <label class="lbl" for="sMethod">วิธีฟอก</label>
+      <textarea id="sMethod" placeholder="พิมพ์วิธีฟอกของรอบนี้ เช่น BIO BLEACH ขัดหนวดแมว 6 จุด"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="lbl" for="sRef">งานเทียบที่แนบไป <small>(ไม่ได้แนบ เว้นว่าง)</small></label>
+      <input type="text" id="sRef" placeholder="เช่น ตัวอย่างสีลูกค้า 1 ตัว">
+    </div>
+    <div class="form-group" id="refByBox" hidden>
+      <label class="lbl" for="sRefBy">ผู้เบิกงานเทียบจากห้องตัวอย่าง</label>
+      <input type="text" id="sRefBy" placeholder="ชื่อคนที่ไปเบิก">
+    </div>
+    <button type="button" class="btn-submit" id="btnSend" onclick="saveSend()">บันทึกส่งฟอก</button>
+  </div>
+
+  <!-- แท็บ 2: รับกลับ -->
+  <div class="page" id="pageRet">
+    <div class="info-banner">แตะรายการที่รับกลับ ใส่ราคาฟอกต่อตัวจากป้ายที่ห้อยมา แล้วกดบันทึก • ยังไม่รู้ราคา เว้นว่างแล้วมาใส่ทีหลังได้</div>
+    <div id="pendList"><p class="none">กำลังโหลด…</p></div>
+    <div id="fixWrap" hidden>
+      <p class="sec">รับกลับแล้ว รอใส่ราคา / งานเทียบยังไม่กลับ</p>
+      <div id="fixList"></div>
+    </div>
+  </div>
+
+  <div class="status" id="status" role="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = window.WASHING_SCRIPT_URL || "";
+  const OTHER = '__other__';
+  let vendors = ["Thai Charoenkij", "Ruam Sang Sin", "Thai Inter", "APO"];
+  let samples = [];
+  let openId = '';
+  const $ = id => document.getElementById(id);
+  const fmt = n => (Number(n) || 0).toLocaleString();
+  const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const urlReady_ = () => /^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
+  function todayISO_() {
+    const d = new Date(); const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  const daysFrom_ = s => Math.max(0, Math.round((new Date(todayISO_() + 'T00:00:00') - new Date(s + 'T00:00:00')) / 86400000));
+
+  const reporterEl = $('reporter');
+  try { reporterEl.value = localStorage.getItem('washing.reporter') || ''; } catch (e) {}
+  reporterEl.addEventListener('change', () => { try { localStorage.setItem('washing.reporter', reporterEl.value.trim()); } catch (e) {} });
+  const reporter_ = () => reporterEl.value.trim();
+
+  function setStatus(msg, ok) { const el = $('status'); el.textContent = msg; el.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function switchTab(t) {
+    $('tabSend').classList.toggle('active', t === 'send'); $('tabRet').classList.toggle('active', t === 'ret');
+    $('pageSend').classList.toggle('active', t === 'send'); $('pageRet').classList.toggle('active', t === 'ret');
+    $('status').className = 'status';
+  }
+
+  /* ---------- ส่งฟอก ---------- */
+  let type = 'ตัวอย่าง', roundTouched = false;
+  $('typeChips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    type = b.dataset.v;
+    $('typeChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+    suggestRound_();
+  });
+  $('sRound').addEventListener('input', () => { roundTouched = true; });
+  $('sSmpl').addEventListener('input', () => { roundTouched = false; suggestRound_(); });
+  $('sRef').addEventListener('input', () => {
+    const has = !!$('sRef').value.trim();
+    $('refByBox').hidden = !has;
+    if (has && !$('sRefBy').value) $('sRefBy').value = reporter_();
+  });
+  $('sVendor').addEventListener('change', () => { $('sVendorOther').hidden = $('sVendor').value !== OTHER; if (!$('sVendorOther').hidden) $('sVendorOther').focus(); });
+
+  // ครั้งที่: นับจากที่เคยส่ง SMPL + ประเภทเดียวกัน แล้วบวก 1 (แก้เองได้)
+  function suggestRound_() {
+    const smpl = $('sSmpl').value.trim().toUpperCase();
+    const prev = smpl ? samples.filter(x => x.smpl.toUpperCase() === smpl && x.type === type) : [];
+    const next = prev.reduce((m, x) => Math.max(m, x.round || 0), 0) + 1;
+    if (!roundTouched) $('sRound').value = next;
+    const last = prev[0];
+    $('roundHint').textContent = last ? `${type}ของ ${smpl} เคยส่งแล้ว ${prev.length} ครั้ง · ครั้งล่าสุด ${dmy(last.sent)} ที่ ${last.vendor}` : '';
+    if (last && !$('sVendor').dataset.touched) setVendor_(last.vendor);
+  }
+  $('sVendor').addEventListener('change', () => { $('sVendor').dataset.touched = '1'; });
+
+  function renderVendors_() {
+    const cur = $('sVendor').value;
+    $('sVendor').innerHTML = '<option value="">— เลือกโรงฟอก —</option>' +
+      vendors.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + `<option value="${OTHER}">อื่นๆ (พิมพ์เอง)</option>`;
+    if (cur) $('sVendor').value = cur;
+  }
+  function setVendor_(v) {
+    if (!v) return;
+    if (!vendors.some(x => x.toLowerCase() === v.toLowerCase())) { vendors.push(v); renderVendors_(); }
+    $('sVendor').value = vendors.find(x => x.toLowerCase() === v.toLowerCase());
+    $('sVendorOther').hidden = true;
+  }
+  const vendor_ = () => $('sVendor').value === OTHER ? $('sVendorOther').value.trim() : $('sVendor').value;
+
+  async function post_(payload) {
+    await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+  }
+  async function busy_(btn, label, fn) {
+    const idle = btn.textContent; btn.disabled = true; btn.textContent = label;
+    try { return await fn(); } finally { btn.disabled = false; btn.textContent = idle; }
+  }
+
+  async function saveSend() {
+    if (!urlReady_()) return setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน washing-config.js', false);
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const smpl = $('sSmpl').value.trim().toUpperCase(), qty = Number($('sQty').value) || 0, round = Number($('sRound').value) || 0;
+    const vendor = vendor_(), ref = $('sRef').value.trim(), refBy = $('sRefBy').value.trim();
+    if (!$('sDate').value) return setStatus('ใส่วันที่ส่ง', false);
+    if (!smpl) { $('sSmpl').focus(); return setStatus('ใส่เลข SMPL', false); }
+    if (!(round > 0)) return setStatus('ใส่ครั้งที่', false);
+    if (!(qty > 0)) { $('sQty').focus(); return setStatus('ใส่จำนวนตัวที่ส่ง', false); }
+    if (!vendor) return setStatus('เลือกโรงฟอก', false);
+    if (ref && !refBy) { $('sRefBy').focus(); return setStatus('ใส่ชื่อผู้เบิกงานเทียบ', false); }
+    const payload = { action: 'SAMPLE_SEND', date: $('sDate').value, smpl, type, round, qty, vendor,
+      method: $('sMethod').value.trim(), ref, refBy: ref ? refBy : '', updatedBy: reporter_() };
+    try {
+      await busy_($('btnSend'), 'กำลังบันทึก…', () => post_(payload));
+      samples.unshift({ id: 'tmp' + Date.now(), sent: payload.date, smpl, type, round, qty, vendor, method: payload.method,
+        ref, refBy: payload.refBy, status: 'wash', refAt: ref ? 'vendor' : '', retDate: '', price: 0 });
+      if (!vendors.includes(vendor)) { vendors.push(vendor); renderVendors_(); }
+      setStatus(`บันทึกส่งฟอกแล้ว ${smpl} · ${type} ครั้งที่ ${round} · ${fmt(qty)} ตัว · ${vendor}`, true);
+      ['sSmpl', 'sQty', 'sMethod', 'sRef', 'sRefBy', 'sVendorOther'].forEach(id => $(id).value = '');
+      $('sVendor').value = ''; delete $('sVendor').dataset.touched; $('sVendorOther').hidden = true; $('refByBox').hidden = true;
+      roundTouched = false; $('sRound').value = 1; $('roundHint').textContent = '';
+      renderRet_(); setTimeout(load_, 2500);
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+  }
+
+  /* ---------- รับกลับ ---------- */
+  function head_(x, extra) {
+    const d = x.status === 'wash' ? daysFrom_(x.sent) : x.days;
+    return `<div class="item-head" data-id="${escH(x.id)}">
+      <div><p class="t">${escH(x.smpl)} <span style="font-weight:600;color:#64748b;font-size:.95rem">· ${escH(x.type)} ครั้งที่ ${fmt(x.round)}</span></p>
+        <p class="s"><span class="vchip">${escH(x.vendor)}</span> ส่ง ${dmy(x.sent)}${x.retDate ? ' · รับกลับ ' + dmy(x.retDate) : ''}</p>
+        ${x.method ? `<p class="s">วิธีฟอก: ${escH(x.method)}</p>` : ''}
+        ${x.ref ? `<span class="ref">งานเทียบ: ${escH(x.ref)}${x.refBy ? ' (เบิกโดย ' + escH(x.refBy) + ')' : ''}</span>` : ''}
+        ${extra || ''}</div>
+      <div class="q">${fmt(x.qty)}<small>ตัว</small>${x.status === 'wash' ? `<small class="${d > 7 ? 'late' : ''}">${fmt(d)} วัน</small>` : ''}</div>
+    </div>`;
+  }
+  function renderRet_() {
+    const pend = samples.filter(x => x.status === 'wash');
+    $('pendN').textContent = pend.length;
+    $('pendList').innerHTML = pend.length ? pend.map(x => `<div class="item${openId === x.id ? ' open' : ''}">${head_(x)}
+      ${openId === x.id ? `<div class="item-body">
+        <div class="two">
+          <div class="form-group"><label class="lbl">วันที่รับกลับ</label><input type="date" class="rDate" value="${todayISO_()}"></div>
+          <div class="form-group"><label class="lbl">ราคาฟอก/ตัว</label><input type="number" class="rPrice" min="0" step="0.01" inputmode="decimal" placeholder="บาท"></div>
+        </div>
+        ${x.ref ? '<label class="check"><input type="checkbox" class="rRef" checked> งานเทียบกลับมาด้วย</label>' : ''}
+        <button type="button" class="btn-submit rSave" data-id="${escH(x.id)}">บันทึกรับกลับ</button>
+      </div>` : ''}</div>`).join('') : '<p class="none">ไม่มีงานตัวอย่างค้างที่โรงฟอก</p>';
+
+    const fix = samples.filter(x => x.status === 'back' && (!x.price || x.refAt === 'pending'));
+    $('fixWrap').hidden = !fix.length;
+    $('fixList').innerHTML = fix.map(x => `<div class="item">${head_(x)}
+      ${!x.price ? `<div class="row-act"><input type="number" class="fPrice" min="0" step="0.01" inputmode="decimal" placeholder="ราคาฟอก/ตัว (บาท)"><button type="button" class="btn-s fPriceSave" data-id="${escH(x.id)}">บันทึกราคา</button></div>` : ''}
+      ${x.refAt === 'pending' ? `<div class="row-act"><span style="flex:1;color:#b45309;font-weight:700;font-size:.92rem">งานเทียบยังไม่กลับ</span><button type="button" class="btn-s fRef" data-id="${escH(x.id)}">งานเทียบกลับแล้ว</button></div>` : ''}
+    </div>`).join('');
+  }
+  $('pendList').addEventListener('click', async e => {
+    const h = e.target.closest('.item-head');
+    if (h) { openId = openId === h.dataset.id ? '' : h.dataset.id; renderRet_(); return; }
+    const b = e.target.closest('.rSave'); if (!b) return;
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const x = samples.find(s => s.id === b.dataset.id); if (!x) return;
+    if (/^tmp/.test(x.id)) return setStatus('รายการนี้เพิ่งบันทึก รอสักครู่ให้ระบบโหลดใหม่ก่อน', false);
+    const box = b.closest('.item'), date = box.querySelector('.rDate').value, price = Number(box.querySelector('.rPrice').value) || 0;
+    const refEl = box.querySelector('.rRef'), refBack = refEl ? refEl.checked : true;
+    if (!date) return setStatus('ใส่วันที่รับกลับ', false);
+    try {
+      await busy_(b, 'กำลังบันทึก…', () => post_({ action: 'SAMPLE_RETURN', id: x.id, date, price, refBack, updatedBy: reporter_() }));
+      Object.assign(x, { status: 'back', retDate: date, price, days: Math.max(0, Math.round((new Date(date) - new Date(x.sent)) / 86400000)),
+        refAt: !x.ref ? '' : refBack ? 'back' : 'pending' });
+      openId = ''; renderRet_(); setTimeout(load_, 2500);
+      setStatus(`บันทึกรับกลับแล้ว ${x.smpl} · ${fmt(x.qty)} ตัว${price ? ' · ' + fmt(price) + ' บาท/ตัว' : ' · ยังไม่ใส่ราคา'}`, true);
+    } catch (err) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+  });
+  $('fixList').addEventListener('click', async e => {
+    const b = e.target.closest('.fPriceSave, .fRef'); if (!b) return;
+    if (!reporter_()) { reporterEl.focus(); return setStatus('กรุณาใส่ชื่อผู้กรอก', false); }
+    const x = samples.find(s => s.id === b.dataset.id); if (!x) return;
+    try {
+      if (b.classList.contains('fPriceSave')) {
+        const price = Number(b.parentElement.querySelector('.fPrice').value) || 0;
+        if (!(price > 0)) return setStatus('ใส่ราคาฟอกต่อตัว', false);
+        await busy_(b, '…', () => post_({ action: 'SAMPLE_PRICE', id: x.id, price, updatedBy: reporter_() }));
+        x.price = price; setStatus(`ใส่ราคาแล้ว ${x.smpl} · ${fmt(price)} บาท/ตัว`, true);
+      } else {
+        await busy_(b, '…', () => post_({ action: 'SAMPLE_REF_BACK', id: x.id, date: todayISO_(), updatedBy: reporter_() }));
+        x.refAt = 'back'; setStatus(`บันทึกแล้ว งานเทียบของ ${x.smpl} กลับมาแล้ว`, true);
+      }
+      renderRet_(); setTimeout(load_, 2500);
+    } catch (err) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+  });
+
+  async function load_() {
+    if (!urlReady_()) { $('pendList').innerHTML = '<p class="none">ยังไม่ได้ตั้งค่า URL</p>'; return; }
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getSamples&_=${Date.now()}`, { cache: 'no-store' });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'error');
+      samples = j.samples || [];
+      if (Array.isArray(j.vendors) && j.vendors.length) { vendors = j.vendors; renderVendors_(); }
+      renderRet_(); suggestRound_();
+    } catch (e) {
+      $('pendList').innerHTML = '<p class="none">โหลดรายการไม่สำเร็จ ลองรีเฟรช</p>';
+    }
+  }
+
+  $('dateBadge').textContent = dmy(todayISO_());
+  $('sDate').value = todayISO_();
+  renderVendors_();
+  if (new URLSearchParams(location.search).get('tab') === 'ret') switchTab('ret');
+  load_();
+</script>
+</body>
+</html>

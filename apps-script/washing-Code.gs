@@ -24,6 +24,11 @@
  * - Wash_Send    : ส่งฟอก (พร้อมโรงฟอก)
  * - Wash_Return  : รับฟอก (โรงฟอกเติมให้เองจากที่ส่งไป)
  * - Wash_Vendors : รายชื่อโรงฟอกใน Dropdown (เลือก "อื่นๆ" แล้วพิมพ์ชื่อใหม่ ระบบจะเพิ่มให้เอง)
+ * - Sample_Send  : ส่งงานตัวอย่าง / Sizeset ไปฟอก (อ้างด้วย SMPL เพราะยังไม่มี LOT) — หน้ากรอก washing-sample.html
+ * - Sample_Return: รับงานตัวอย่างกลับ + ราคาฟอกต่อตัว (ป้ายราคาห้อยมากับงาน) + งานเทียบกลับมาหรือยัง
+ *
+ * อัปเดตโค้ด (มีชีตอยู่แล้ว): วางโค้ดใหม่ทับ > Run setup อีกครั้ง (สร้างแท็บที่ยังไม่มี ไม่ลบข้อมูลเดิม)
+ *   > Deploy > Manage deployments > แก้ไข (ดินสอ) > Version: New version > Deploy (URL เดิมใช้ต่อได้)
  */
 
 const MASTER_SHEET_ID = '';   // ← ID ของ Google Sheet แผนกตัด (ว่าง = ใช้แท็บ Master_LOT ในชีตนี้แทน)
@@ -38,6 +43,12 @@ const HEAD_RECV = ['Timestamp', 'วันที่', 'LOT', 'Model', 'รับ
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'โรงฟอก', 'ส่งฟอก', 'ผู้กรอก'];
 const HEAD_RET = ['Timestamp', 'วันที่', 'LOT', 'Model', 'โรงฟอก', 'รับฟอก', 'ผู้กรอก'];
 const HEAD_VENDOR = ['โรงฟอก'];
+const SH_SMPL_SEND = 'Sample_Send';
+const SH_SMPL_RET = 'Sample_Return';
+// Sample_Send  : A Timestamp, B ID, C วันที่ส่ง, D SMPL, E ประเภท, F ครั้งที่, G จำนวน, H โรงฟอก, I วิธีฟอก, J งานเทียบที่แนบไป, K ผู้เบิกงานเทียบ, L ผู้กรอก
+// Sample_Return: A Timestamp, B ID, C วันที่รับกลับ, D SMPL, E ราคาฟอก/ตัว, F งานเทียบกลับแล้ว (วันที่ / ว่าง = ยังไม่กลับ), G ผู้กรอก
+const HEAD_SMPL_SEND = ['Timestamp', 'ID', 'วันที่ส่ง', 'SMPL', 'ประเภท', 'ครั้งที่', 'จำนวน', 'โรงฟอก', 'วิธีฟอก', 'งานเทียบที่แนบไป', 'ผู้เบิกงานเทียบ', 'ผู้กรอก'];
+const HEAD_SMPL_RET = ['Timestamp', 'ID', 'วันที่รับกลับ', 'SMPL', 'ราคาฟอก/ตัว', 'งานเทียบกลับแล้ว', 'ผู้กรอก'];
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -47,6 +58,13 @@ function setup() {
     sh.setFrozenRows(1);
     if (name !== SH_VENDOR) sh.getRange('B:B').setNumberFormat('@');   // วันที่เก็บเป็นข้อความ yyyy-MM-dd
     sh.getRange('C:C').setNumberFormat('@');
+  });
+  [[SH_SMPL_SEND, HEAD_SMPL_SEND], [SH_SMPL_RET, HEAD_SMPL_RET]].forEach(([name, head]) => {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#ede9fe');
+    sh.setFrozenRows(1);
+    sh.getRange('B:D').setNumberFormat('@');   // ID, วันที่, SMPL เก็บเป็นข้อความ
+    if (name === SH_SMPL_RET) sh.getRange('F:F').setNumberFormat('@');
   });
   const v = ss.getSheetByName(SH_VENDOR);
   if (v.getLastRow() < 2) v.getRange(2, 1, DEFAULT_VENDORS.length, 1).setValues(DEFAULT_VENDORS.map(x => [x]));
@@ -66,6 +84,7 @@ function doGet(e) {
     if (p.action === 'getWashingLot') return json_(findLot_(p.lot));
     if (p.action === 'getVendors') return json_({ ok: true, vendors: vendors_() });
     if (p.action === 'getDashboard') return json_(dashboard_(p.from, p.to));
+    if (p.action === 'getSamples') return json_({ ok: true, today: today_(), vendors: vendors_(), samples: samples_() });
     return json_({ ok: true, msg: 'Washing API ready' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -81,6 +100,7 @@ function doPost(e) {
     const now = new Date();
     const who = String(d.updatedBy || '').trim();
     const date = String(d.date || '').trim();
+    if (/^SAMPLE_/.test(d.action)) return json_(samplePost_(d, now, who, date));
     const rows = (Array.isArray(d.rows) ? d.rows : []).filter(r => norm_(r.lot) && Number(r.qty) > 0);
     if (!rows.length) return json_({ ok: false, error: 'no rows' });
 
@@ -102,6 +122,74 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------------- งานตัวอย่าง (SMPL) ---------------- */
+function samplePost_(d, now, who, date) {
+  if (d.action === 'SAMPLE_SEND') {
+    const smpl = norm_(d.smpl), qty = num_(d.qty), vendor = String(d.vendor || '').trim();
+    if (!smpl || !(qty > 0) || !vendor) return { ok: false, error: 'missing smpl / qty / vendor' };
+    addVendor_(vendor);
+    const id = 'S' + now.getTime() + Math.random().toString(36).slice(2, 5).toUpperCase();   // กัน ID ซ้ำถ้าบันทึกในมิลลิวินาทีเดียวกัน
+    append_(SH_SMPL_SEND, [[now, id, date || today_(), smpl, String(d.type || 'ตัวอย่าง'), num_(d.round) || 1, qty, vendor,
+      String(d.method || '').trim(), String(d.ref || '').trim(), String(d.refBy || '').trim(), who]]);
+    return { ok: true, id: id };
+  }
+  if (d.action === 'SAMPLE_RETURN') {
+    const id = String(d.id || '').trim();
+    const s = samples_().filter(x => x.id === id)[0];
+    if (!s) return { ok: false, error: 'sample not found' };
+    if (s.retDate) return { ok: false, error: 'already returned' };
+    const back = d.refBack === false ? '' : (date || today_());
+    append_(SH_SMPL_RET, [[now, id, date || today_(), s.smpl, num_(d.price) || '', s.ref ? back : '', who]]);
+    return { ok: true };
+  }
+  if (d.action === 'SAMPLE_REF_BACK') {   // งานเทียบตามกลับมาทีหลัง
+    const id = String(d.id || '').trim();
+    const sh = SpreadsheetApp.getActive().getSheetByName(SH_SMPL_RET);
+    const rows = values_(SH_SMPL_RET);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][1]) === id) { sh.getRange(i + 2, 6).setValue(date || today_()); return { ok: true }; }
+    }
+    return { ok: false, error: 'return not found' };
+  }
+  if (d.action === 'SAMPLE_PRICE') {      // ใส่ราคาทีหลัง (ตอนรับกลับยังไม่รู้ราคา)
+    const id = String(d.id || '').trim();
+    const sh = SpreadsheetApp.getActive().getSheetByName(SH_SMPL_RET);
+    const rows = values_(SH_SMPL_RET);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][1]) === id) { sh.getRange(i + 2, 5).setValue(num_(d.price) || ''); return { ok: true }; }
+    }
+    return { ok: false, error: 'return not found' };
+  }
+  return { ok: false, error: 'unknown action' };
+}
+
+/**
+ * งานตัวอย่างทั้งหมด (ล่าสุดก่อน)
+ * status: wash = ค้างที่โรงฟอก · back = รับกลับแล้ว
+ * refAt : ที่อยู่ของงานเทียบ — '' (ไม่ได้แนบ) · 'vendor' (อยู่โรงฟอก) · 'pending' (งานกลับแล้วแต่งานเทียบยังไม่กลับ) · 'back'
+ */
+function samples_() {
+  const ret = {};
+  values_(SH_SMPL_RET).forEach(r => { const id = String(r[1] || '').trim(); if (id) ret[id] = r; });
+  const today = today_();
+  return values_(SH_SMPL_SEND).map(r => {
+    const id = String(r[1] || '').trim(); if (!id) return null;
+    const R = ret[id];
+    const sent = dateStr_(r[2]), retDate = R ? dateStr_(R[2]) : '';
+    const qty = num_(r[6]), price = R ? num_(R[4]) : 0, ref = String(r[9] || '').trim();
+    const refBackDate = R ? dateStr_(R[5]) : '';
+    return {
+      id: id, sent: sent, smpl: String(r[3] || ''), type: String(r[4] || ''), round: num_(r[5]) || 1, qty: qty,
+      vendor: String(r[7] || ''), method: String(r[8] || ''), ref: ref, refBy: String(r[10] || ''), by: String(r[11] || ''),
+      retDate: retDate, price: price, cost: price * qty, refBackDate: refBackDate,
+      status: R ? 'back' : 'wash',
+      refAt: !ref ? '' : !R ? 'vendor' : refBackDate ? 'back' : 'pending',
+      days: daysBetween_(sent, retDate || today),
+      at: r[0] instanceof Date ? r[0].getTime() : 0
+    };
+  }).filter(Boolean).sort((a, b) => b.sent.localeCompare(a.sent) || b.at - a.at);
 }
 
 /* ---------------- helpers ---------------- */
@@ -258,6 +346,7 @@ function dashboard_(from, to) {
     ok: true,
     from: from || '', to: to || '', today: today_(),
     vendors: vendors_(),
+    samples: samples_(),
     lots: Object.keys(c.lots).map(k => c.lots[k]).sort((a, b) => (b.last || '').localeCompare(a.last || '')),
     daily: Object.keys(c.daily).sort().map(k => c.daily[k]),
     entries: c.entries.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at),
