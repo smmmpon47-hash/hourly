@@ -72,6 +72,8 @@
     .table-setup { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: end; }
     .spread-pick .lbl-s { grid-column: 1 / -1; margin-bottom: -2px; }
     .spread-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .spread-line { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; align-items: end; }
+    .spread-line .tbls { width: 100%; }
     .shop-none { grid-column: 1 / -1; font-size: .92rem; font-weight: 600; color: #b45309; padding: 2px 4px; }
     .ret-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .ret-stat > div { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 6px 4px; text-align: center; }
@@ -342,9 +344,12 @@
       </div>
       <div class="model-subtext"></div>
       <div class="slot-order-text"></div>
-      <div class="spread-pick" role="radiogroup" aria-label="วิธีปูผ้า"><span class="lbl-s">วิธีปูผ้า</span>
-        <label class="vchip"><input type="radio" name="sp-${++cutSeq}" value="ปูมือ"><span>ปูมือ</span></label>
-        <label class="vchip"><input type="radio" name="sp-${cutSeq}" value="ปูเครื่อง"><span>ปูเครื่อง</span></label>
+      <div class="spread-line">
+        <div class="spread-pick" role="radiogroup" aria-label="วิธีปูผ้า"><span class="lbl-s">วิธีปูผ้า</span>
+          <label class="vchip"><input type="radio" name="sp-${++cutSeq}" value="ปูมือ"><span>ปูมือ</span></label>
+          <label class="vchip"><input type="radio" name="sp-${cutSeq}" value="ปูเครื่อง"><span>ปูเครื่อง</span></label>
+        </div>
+        <label><span class="lbl-s">ใช้กี่โต๊ะ</span><input type="number" class="tbls slot-input" min="1" max="30" step="1" inputmode="numeric" placeholder="0" aria-label="จำนวนโต๊ะปูผ้าที่ใช้"></label>
       </div>
       <button type="button" class="slot-del-btn" style="align-self:flex-end" aria-label="ลบ LOT นี้">ลบ LOT นี้</button>`;
     bindRow_(row);
@@ -621,6 +626,8 @@
       if (!l.ok) return setStatus(`LOT "${l.lot || '(ว่าง)'}" ยังไม่ถูกต้อง`, false);
       if (!(qty > 0)) return setStatus(`ใส่ยอดตัดของ LOT ${l.lot}`, false);
       if (!r.querySelector('.spread-pick input:checked')) return setStatus(`เลือกวิธีปูผ้าของ LOT ${l.lot}: ปูมือ หรือ ปูเครื่อง`, false);
+      const tb = Number(r.querySelector('.tbls').value);
+      if (!(tb >= 1 && tb <= 30 && Number.isInteger(tb))) { r.querySelector('.tbls').focus(); return setStatus(`ใส่จำนวนโต๊ะที่ใช้ตัด LOT ${l.lot} (1–30)`, false); }
     }
 
     const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
@@ -635,7 +642,8 @@
       const rows = rowsEl.map(r => {
         const d = lotInfo[r.dataset.lot];
         return { lot: r.dataset.lot, model: d.model || '', shipment: d.shipment || '',
-          qty: Number(r.querySelector('.qty').value) || 0, method: r.querySelector('.spread-pick input:checked').value };
+          qty: Number(r.querySelector('.qty').value) || 0, method: r.querySelector('.spread-pick input:checked').value,
+          tables: Number(r.querySelector('.tbls').value) || 0 };
       });
       prog.label('กำลังบันทึก');
       await post_({ action: 'CUTTING_OUTPUT', date: todayISO_(), table, rows, note, people, updatedBy: reporter_() });
