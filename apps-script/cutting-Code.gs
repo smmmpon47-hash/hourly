@@ -13,7 +13,7 @@
  *    - CUTTING_API_URL ใน index.html ของ repo output (Dashboard Fac 1)
  *
  * แท็บในชีต
- * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง) | ปัก | สกรีน  (E/F: ใส่ Y หรืออะไรก็ได้ = ต้องทำ, ว่าง = ไม่มี)
+ * - Master_LOT     : LOT | Model | Order (ยอดสั่ง, ตัว) | Shipment (วันส่ง) | ปัก | สกรีน | LINE | ชื่อผ้า (H) | ปัก | สกรีน  (E/F: ใส่ Y หรืออะไรก็ได้ = ต้องทำ, ว่าง = ไม่มี)
  * - Cutting_Output : ยอดตัดที่กรอกจากหน้าฟอร์ม
  * - Cutting_Send   : ยอดส่งปัก / สกรีน
  * - Cutting_Plan   : แผนตัดคร่าวๆ ประจำวัน (หน้า cutting-plan.html) วันที่ | LOT | Model
@@ -78,6 +78,7 @@ function doGet(e) {
   try {
     if (p.action === 'getCuttingLot') return json_(findLot_(p.lot));
     if (p.action === 'getDashboard') return json_(dashboard_(p.from, p.to));
+    if (p.action === 'getFabricList') return json_(fabricList_());
     return json_({ ok: true, msg: 'Cutting API ready' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -159,16 +160,45 @@ function dateStr_(v) {
   return String(v || '').trim();
 }
 
+// คอลัมน์ชื่อผ้าใน Master_LOT: หาจากหัวคอลัมน์ (ผ้า / ชื่อผ้า / Fabric ...) ถ้าไม่เจอใช้คอลัมน์ H
+function fabricCol_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SH_MASTER);
+  if (!sh || sh.getLastColumn() < 1) return 7;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  for (let i = 7; i < head.length; i++) if (/^(ชื่อ)?ผ้า|fabric/i.test(String(head[i] || '').trim())) return i;
+  return 7;
+}
+
 function masterMap_() {
-  const map = {};
+  const map = {}, fc = fabricCol_();
   values_(SH_MASTER).forEach(r => {
     const lot = norm_(r[0]);
     // C = Order (ยอดสั่ง เป็นตัวเลข), D = Shipment (วันส่ง)
-    // E = ปัก, F = สกรีน (มีค่าอะไรก็ได้ = ต้องทำ), G = LINE (ไลน์เย็บที่รับงาน)
+    // E = ปัก, F = สกรีน (มีค่าอะไรก็ได้ = ต้องทำ), G = LINE (ไลน์เย็บที่รับงาน), H = ชื่อผ้า (แผนกผ้าใช้)
     if (lot) map[lot] = { lot: lot, model: String(r[1] || ''), qty: Number(String(r[2]).replace(/,/g, '')) || 0, shipment: dateStr_(r[3]),
-      needEmb: !!String(r[4] || '').trim(), needScr: !!String(r[5] || '').trim(), line: String(r[6] || '').trim() };
+      needEmb: !!String(r[4] || '').trim(), needScr: !!String(r[5] || '').trim(), line: String(r[6] || '').trim(), fabric: String(r[fc] || '').trim() };
   });
   return map;
+}
+
+/**
+ * รายชื่อผ้าไม่ซ้ำจาก Master_LOT คอลัมน์ H (สำหรับช่องพิมพ์แล้วเด้งรายการในฟอร์มแผนกผ้า)
+ * ผ้าเดียวกันที่เขียนต่างกันแค่ช่องว่าง / ตัวพิมพ์เล็กใหญ่ นับเป็นผ้าเดียว (ใช้ชื่อที่เจอครั้งแรก)
+ * คืน { ok, fabrics: [{ fabric, models[], lots[{ lot, model, qty, shipment, line }] }] } เรียงตามชื่อผ้า
+ */
+function fabricList_() {
+  const master = masterMap_(), by = {};
+  Object.keys(master).forEach(k => {
+    const m = master[k], name = m.fabric;
+    if (!name) return;
+    const key = name.replace(/\s+/g, ' ').toUpperCase();
+    const f = by[key] || (by[key] = { fabric: name, models: [], lots: [] });
+    if (m.model && f.models.indexOf(m.model) < 0) f.models.push(m.model);
+    f.lots.push({ lot: m.lot, model: m.model, qty: m.qty, shipment: m.shipment, line: m.line });
+  });
+  const fabrics = Object.keys(by).map(k => by[k]).sort((a, b) => a.fabric.localeCompare(b.fabric));
+  fabrics.forEach(f => f.lots.sort((a, b) => a.lot.localeCompare(b.lot)));
+  return { ok: true, fabrics: fabrics, updated: new Date().toISOString() };
 }
 
 function findLot_(lot) {
@@ -184,7 +214,7 @@ function findLot_(lot) {
   // ส่งไป / รับกลับแล้ว แยกตามงาน + ร้าน (ใช้ล็อกไม่ให้รับกลับเกินยอดที่ส่งไปร้านนั้น)
   const shops = shopTrack_().filter(x => x.lot === key)
     .map(x => ({ job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret }));
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, line: m.line, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, line: m.line, fabric: m.fabric, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
 }
 
 /**
@@ -241,6 +271,7 @@ function dashboard_(from, to) {
     orderQty: (master[lot] && master[lot].qty) || 0,
     needEmb: !!(master[lot] && master[lot].needEmb), needScr: !!(master[lot] && master[lot].needScr),
     line: (master[lot] && master[lot].line) || '',
+    fabric: (master[lot] && master[lot].fabric) || '',
     cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
   });
 
