@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บันทึกแผนกผ้า</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://script.google.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="fabric-config.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
+    body { background-color: #1e2f4a; min-height: 100vh; margin: 0; padding: 20px 15px; display: flex; justify-content: center; align-items: flex-start; color: #0f172a; }
+    .card { background: #fff; padding: 24px 22px; border-radius: 24px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .header-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .header-title { font-size: 1.55rem; font-weight: 700; color: #2563eb; margin: 0; }
+    .date-badge { font-size: .85rem; color: #475569; font-weight: 600; background: #f1f5f9; padding: 5px 12px; border-radius: 12px; border: 1px solid #cbd5e1; white-space: nowrap; }
+    .form-group { margin-bottom: 18px; }
+    label.lbl { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; font-size: 1rem; }
+    select, input[type=text], input[type=number], input[type=date] { width: 100%; padding: 12px 14px; border: 1.8px solid #cbd5e1; border-radius: 14px; font-size: 1.05rem; outline: none; background: #fff; color: #0f172a; }
+    input:focus, select:focus { border-color: #2563eb; box-shadow: 0 0 0 3.5px rgba(37,99,235,.2); }
+    .prod-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: #eef2f7; border-radius: 14px; padding: 5px; margin: 14px 0 18px; }
+    .prod-tab-btn { border: 0; background: transparent; color: #64748b; font-size: .95rem; font-weight: 700; padding: 9px 4px; border-radius: 11px; cursor: pointer; min-height: 44px; }
+    .prod-tab-btn.active { background: #fff; color: #1d4ed8; box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+    .prod-page { display: none; } .prod-page.active { display: block; }
+    .info-banner { background: #e0f2fe; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: .95rem; color: #0369a1; font-weight: 600; line-height: 1.45; }
+    .slot-row { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; align-items: flex-end; } .row > * { flex: 1; min-width: 0; }
+    .lbl-s { display: block; margin: 0 0 5px 2px; font-size: .85rem; font-weight: 700; color: #64748b; }
+    .key-input { font-weight: 700; font-size: 1.1rem !important; letter-spacing: .02em; }
+    .key-input.found { background: #eff6ff !important; border-color: #bfdbfe; color: #1d4ed8; }
+    .num-input { text-align: center; font-weight: 700; padding: 10px 4px !important; }
+    .num-input.warn { border-color: #d97706 !important; background: #fffbeb !important; color: #b45309 !important; }
+    .num-input.over { border-color: #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important; }
+    .sub { font-size: .93rem; color: #2563eb; font-weight: 700; padding-left: 4px; line-height: 1.4; overflow-wrap: anywhere; }
+    .sub.miss { color: #b45309; font-weight: 600; } .sub:empty { display: none; }
+    .msg { font-size: .9rem; font-weight: 700; color: #475569; padding-left: 4px; line-height: 1.4; } .msg:empty { display: none; }
+    .msg.warn { color: #b45309; } .msg.error { color: #dc2626; }
+    .del-btn { border: 0; background: #fef2f2; color: #b91c1c; font-size: .9rem; font-weight: 700; border-radius: 11px; padding: 0 14px; min-height: 40px; cursor: pointer; align-self: flex-end; }
+    .btn-add { width: 100%; min-height: 48px; border: 2px dashed #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 1rem; border-radius: 14px; cursor: pointer; margin-bottom: 18px; }
+    .sum-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; padding: 14px 18px; border-radius: 16px; border: 2px dashed #2563eb; margin-bottom: 18px; font-weight: 600; color: #1e293b; font-size: 1.05rem; }
+    .sum-val { min-width: 90px; text-align: center; background: #fff; font-weight: 700; color: #2563eb; border: 2px solid #2563eb; padding: 6px; border-radius: 10px; font-size: 1.1rem; }
+    .btn-submit { width: 100%; padding: 15px; background: #2563eb; color: #fff; border: 0; border-radius: 16px; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(37,99,235,.35); }
+    .btn-submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+    .btn-submit.saving { --p: 0%; cursor: wait; box-shadow: none; background: linear-gradient(90deg, #2563eb 0 var(--p), #64748b var(--p) 100%); }
+    .btn-submit.saving.done { background: #059669; }
+    .status { margin-top: 14px; border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; display: none; white-space: pre-line; }
+    .status.ok { display: block; background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
+    .status.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+    /* พิมพ์ชื่อผ้าแล้วเด้งรายการ */
+    .ta { position: relative; }
+    .ta-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1.5px solid #cbd5e1; border-radius: 14px; box-shadow: 0 12px 28px rgba(15,23,42,.16); z-index: 20; overflow: hidden; max-height: 300px; overflow-y: auto; }
+    .ta-list[hidden] { display: none; }
+    .ta-item { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 1.02rem; font-weight: 600; }
+    .ta-item:last-child { border-bottom: 0; }
+    .ta-item.on, .ta-item:hover { background: #eff6ff; }
+    .ta-item b { color: #2563eb; }
+    .ta-item small { display: block; font-size: .8rem; color: #64748b; font-weight: 500; }
+    .ta-item.new { color: #b45309; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips:empty { display: none; }
+    .chip { border: 1.5px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 4px 11px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+
+    /* ตรวจผ้า */
+    .head-box { border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+    .roll-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #334155; }
+    .pill { font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+    .p-ok { background: #dcfce7; color: #15803d; } .p-wait { background: #fef3c7; color: #b45309; } .p-claim { background: #fee2e2; color: #b91c1c; } .p-none { background: #e2e8f0; color: #475569; }
+    .score { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; font-weight: 700; background: #f1f5f9; color: #475569; }
+    .score.ok { background: #dcfce7; color: #15803d; } .score.bad { background: #fee2e2; color: #b91c1c; }
+    .score small { display: block; font-weight: 500; font-size: .78rem; opacity: .9; } .score .big { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+    .pts .num-input { font-size: 1.05rem; }
+    .pend { border: 1.5px solid #fde68a; background: #fffbeb; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+    .pend p { margin: 0; font-size: .92rem; color: #334155; } .pend p b { color: #0f172a; }
+    .pend .act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .pend button { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 11px; padding: 8px; font-weight: 700; font-size: .95rem; cursor: pointer; color: #15803d; }
+    .pend button.claim { border-color: #fca5a5; color: #b91c1c; }
+    .sec-title { font-size: 1rem; font-weight: 700; color: #334155; margin: 18px 0 8px; }
+
+    /* เบิกผ้า */
+    .fifo { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .fifo th { font-size: .75rem; color: #64748b; text-align: left; padding: 5px 4px; border-bottom: 1px solid #e2e8f0; }
+    .fifo td { padding: 7px 4px; border-bottom: 1px solid #eef2f7; }
+    .fifo td.r, .fifo th.r { text-align: right; font-variant-numeric: tabular-nums; }
+    .fifo tr.first td { background: #eff6ff; font-weight: 700; }
+    .fifo button { border: 0; background: #2563eb; color: #fff; border-radius: 9px; padding: 5px 10px; font-weight: 700; font-size: .82rem; cursor: pointer; }
+    .fifo button:disabled { background: #cbd5e1; cursor: default; }
+    .empty { font-size: .9rem; color: #94a3b8; text-align: center; padding: 8px; }
+    @media (max-width: 380px) { .card { padding: 20px 14px; } .header-title { font-size: 1.3rem; } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header-top-row">
+    <h2 class="header-title">บันทึกแผนกผ้า</h2>
+    <div class="date-badge" id="dateBadge">--/--/----</div>
+  </div>
+  <div class="form-group">
+    <label class="lbl" for="reporter">ชื่อผู้กรอก</label>
+    <input type="text" id="reporter" placeholder="พิมพ์ชื่อ (ครั้งถัดไปจะจำไว้ให้)" autocomplete="name">
+  </div>
+
+  <div class="prod-tabs" role="tablist">
+    <button type="button" class="prod-tab-btn" id="tabInc" role="tab" onclick="switchTab('inc')">จะเข้า</button>
+    <button type="button" class="prod-tab-btn active" id="tabRecv" role="tab" onclick="switchTab('recv')">รับผ้า</button>
+    <button type="button" class="prod-tab-btn" id="tabInsp" role="tab" onclick="switchTab('insp')">ตรวจผ้า</button>
+    <button type="button" class="prod-tab-btn" id="tabIssue" role="tab" onclick="switchTab('issue')">เบิกผ้า</button>
+  </div>
+
+  <!-- แท็บ 1: ผ้าที่จะเข้า -->
+  <div class="prod-page" id="pageInc">
+    <div class="info-banner">คนสั่งผ้ากรอกล่วงหน้า ว่า PO ไหน ผ้าอะไร จะเข้าวันไหน • หน้างานจะเห็นใน Dashboard</div>
+    <div id="incList"></div>
+    <button type="button" class="btn-add" onclick="addInc()">+ เพิ่ม PO</button>
+    <button type="button" class="btn-submit" id="btnInc" onclick="saveInc()">บันทึกผ้าที่จะเข้า</button>
+  </div>
+
+  <!-- แท็บ 2: รับผ้า -->
+  <div class="prod-page active" id="pageRecv">
+    <div class="info-banner">พิมพ์ชื่อผ้า 2–3 ตัว แล้วจิ้มจากรายการ • ไม่ต้องรู้ว่าเป็นของ LOT ไหน (ผูก LOT ตอนเบิกไปตัด)</div>
+    <div id="recvList"></div>
+    <button type="button" class="btn-add" onclick="addRecv()">+ เพิ่มผ้าอีกตัว</button>
+    <div class="sum-box"><span>รับรวม</span><span class="sum-val" id="recvRolls">0</span><span id="recvYards">0 หลา</span></div>
+    <button type="button" class="btn-submit" id="btnRecv" onclick="saveRecv()">บันทึกรับผ้า</button>
+  </div>
+
+  <!-- แท็บ 3: ตรวจผ้า -->
+  <div class="prod-page" id="pageInsp">
+    <div class="info-banner">กรอกตามใบตรวจทีละม้วน • คะแนน = แต้มรวม × 3600 ÷ หลาที่ตรวจ ÷ หน้าผ้าเฉลี่ย (นิ้ว) • ไม่เกิน 18 = ผ่าน</div>
+    <div class="head-box">
+      <div class="row">
+        <label><span class="lbl-s">เลข PO</span><input type="text" id="inspPo" class="key-input" placeholder="เช่น 12863" autocomplete="off"></label>
+        <label><span class="lbl-s">วันที่ตรวจ</span><input type="date" id="inspDate"></label>
+      </div>
+      <div class="sub" id="inspInfo" style="margin-top:8px"></div>
+    </div>
+    <div id="inspList"></div>
+    <button type="button" class="btn-add" onclick="addRoll()">+ เพิ่มม้วน</button>
+    <button type="button" class="btn-submit" id="btnInsp" onclick="saveInsp()">บันทึกผลตรวจ</button>
+    <p class="sec-title">ม้วนที่รอพิจารณา (คะแนนเกิน 18)</p>
+    <div id="pendList"><div class="empty">กำลังโหลด...</div></div>
+  </div>
+
+  <!-- แท็บ 4: เบิกผ้า -->
+  <div class="prod-page" id="pageIssue">
+    <div class="info-banner">ใส่ LOT ที่จะตัด ระบบดึงชื่อผ้าจากแผนการผลิต แล้วเรียงม้วนจาก PO เก่าสุดก่อน (FIFO) • กด "เบิก" แล้วใส่หลา</div>
+    <div class="head-box">
+      <label><span class="lbl-s">เลข LOT ที่จะตัด</span><input type="text" id="issueLot" class="key-input" placeholder="เช่น 26121014MP" autocomplete="off"></label>
+      <div class="sub" id="issueInfo" style="margin-top:8px"></div>
+      <div class="ta" id="issueFabWrap" hidden style="margin-top:8px">
+        <span class="lbl-s">ชื่อผ้า (LOT นี้ยังไม่มีชื่อผ้าในแผน)</span><input type="text" id="issueFab" class="key-input" placeholder="พิมพ์ชื่อผ้า" autocomplete="off">
+      </div>
+      <div id="issueRolls" style="margin-top:8px"></div>
+    </div>
+    <div id="issueList"></div>
+    <div class="sum-box"><span>เบิกรวม</span><span class="sum-val" id="issueTotal">0</span><span>หลา</span></div>
+    <button type="button" class="btn-submit" id="btnIssue" onclick="saveIssue()">บันทึกเบิกผ้า</button>
+  </div>
+
+  <div class="status" id="status" role="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = window.FABRIC_SCRIPT_URL || "";
+  const PASS = 18;
+  const DEFECTS = ['ปมด้ายนูน', 'ด้ายแซม', 'ตะขาบ', 'สองสี/ด่าง'];
+  let fabrics = [];          // [{ fabric, models[], lots[], inPlan }]
+  let incoming = [];         // PO ที่จะเข้าแต่ยังไม่รับ
+  const $ = id => document.getElementById(id);
+  const fmt = (n, d) => (Number(n) || 0).toLocaleString(undefined, { maximumFractionDigits: d == null ? 1 : d });
+  const num = v => Number(String(v == null ? '' : v).replace(/,/g, '')) || 0;
+  const dmy = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+  const dm = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.slice(8, 10) + '/' + s.slice(5, 7) : (s || '-');
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fabKey = s => String(s || '').toUpperCase().replace(/[\s\-_.\/]/g, '');
+  const up = s => String(s || '').trim().toUpperCase();
+  const TAB = { inc: 'Inc', recv: 'Recv', insp: 'Insp', issue: 'Issue' };
+  function todayISO_() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  $('dateBadge').textContent = new Date().toLocaleDateString('en-GB');
+  $('inspDate').value = todayISO_();
+
+  const reporterEl = $('reporter');
+  try { reporterEl.value = localStorage.getItem('fabric.reporter') || ''; } catch (e) {}
+  reporterEl.addEventListener('change', () => { try { localStorage.setItem('fabric.reporter', reporterEl.value.trim()); } catch (e) {} });
+  const reporter_ = () => reporterEl.value.trim();
+  const urlReady_ = () => SCRIPT_URL && SCRIPT_URL.indexOf('http') === 0;
+
+  function switchTab(t) {
+    Object.keys(TAB).forEach(k => { $('tab' + TAB[k]).classList.toggle('active', k === t); $('page' + TAB[k]).classList.toggle('active', k === t); });
+    setStatus('');
+    if (t === 'insp') loadPending_();
+  }
+  function setStatus(msg, ok) { const s = $('status'); s.className = 'status' + (msg ? (ok ? ' ok' : ' err') : ''); s.textContent = msg || ''; }
+  async function api_(q) {
+    const res = await fetch(`${SCRIPT_URL}?${q}&_=${Date.now()}`, { cache: 'no-store' });
+    return res.json();
+  }
+  async function post_(payload) {
+    await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+  }
+  function startSaveProgress_(btn, label) {
+    const idle = btn.textContent; let pct = 3, text = label, timer;
+    const render = () => { btn.style.setProperty('--p', pct + '%'); btn.innerHTML = `${text}${pct < 100 ? '...' : ''} <b>${pct}%</b>`; };
+    btn.disabled = true; btn.classList.add('saving'); render();
+    timer = setInterval(() => { if (pct >= 94) return; pct = Math.min(94, pct + (pct < 35 ? 6 : pct < 65 ? 3 : pct < 85 ? 2 : 1)); render(); }, 200);
+    const reset = () => { clearInterval(timer); btn.classList.remove('saving', 'done'); btn.style.removeProperty('--p'); btn.textContent = idle; btn.disabled = false; };
+    return { label(t) { text = t; render(); }, async finish() { clearInterval(timer); pct = 100; text = 'บันทึกเรียบร้อย'; render(); btn.classList.add('done'); await new Promise(r => setTimeout(r, 900)); reset(); }, stop: reset };
+  }
+  function checkBase_() {
+    if (!urlReady_()) { setStatus('ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน fabric-config.js', false); return false; }
+    if (!reporter_()) { reporterEl.focus(); setStatus('กรุณาใส่ชื่อผู้กรอก', false); return false; }
+    return true;
+  }
+
+  /* ---------- รายชื่อผ้า ---------- */
+  async function loadFabrics_() {
+    if (!urlReady_()) return;
+    try { const d = await api_('action=getFabricList'); if (d && Array.isArray(d.fabrics)) fabrics = d.fabrics; } catch (e) {}
+    try { const d = await api_('action=getIncoming'); if (d && Array.isArray(d.incoming)) { incoming = d.incoming; document.querySelectorAll('.recv-row').forEach(refreshRecvRow_); } } catch (e) {}
+  }
+
+  /**
+   * ช่องพิมพ์ชื่อผ้า: พิมพ์ "mv" แล้วเด้งรายการผ้าที่มี MV ให้จิ้ม (ไม่สนขีด / ช่องว่าง)
+   * ไม่มีในรายการ → ให้เลือก "เพิ่มผ้าใหม่" (ต้องพิมพ์อย่างน้อย 3 ตัว)
+   * ค่าที่ใช้จริงอยู่ที่ input.dataset.fabric (ว่าง = ยังไม่ได้เลือก)
+   */
+  function attachTA_(input, onPick) {
+    const wrap = input.closest('.ta');
+    const list = document.createElement('div'); list.className = 'ta-list'; list.hidden = true; wrap.appendChild(list);
+    let items = [], on = 0;
+    const close = () => { list.hidden = true; };
+    const pick = it => {
+      input.value = it.fabric; input.dataset.fabric = it.fabric; input.dataset.isNew = it.isNew ? '1' : '';
+      input.classList.add('found'); close(); onPick && onPick(it);
+    };
+    const render = () => {
+      const q = fabKey(input.value);
+      if (!q) { close(); return; }
+      const hit = fabrics.filter(f => fabKey(f.fabric).includes(q))
+        .sort((a, b) => (fabKey(b.fabric).startsWith(q) - fabKey(a.fabric).startsWith(q)) || a.fabric.localeCompare(b.fabric)).slice(0, 8);
+      items = hit.map(f => ({ fabric: f.fabric, models: f.models || [], inPlan: f.inPlan }));
+      if (q.length >= 3 && !fabrics.some(f => fabKey(f.fabric) === q)) items.push({ fabric: up(input.value).replace(/\s+/g, ' '), isNew: true, models: [] });
+      on = 0;
+      if (!items.length) { list.innerHTML = '<div class="ta-item" style="cursor:default;color:#94a3b8">ไม่พบ · พิมพ์ต่ออย่างน้อย 3 ตัวเพื่อเพิ่มผ้าใหม่</div>'; list.hidden = false; return; }
+      const raw = String(input.value).trim().toUpperCase();
+      list.innerHTML = items.map((it, i) => {
+        if (it.isNew) return `<div class="ta-item new" data-i="${i}">+ เพิ่มผ้าใหม่ "${escH(it.fabric)}"<small>ยังไม่อยู่ในแผนการผลิต · ครั้งหน้าจะขึ้นให้เลือก</small></div>`;
+        const n = it.fabric, k = n.toUpperCase().indexOf(raw);
+        const label = k >= 0 && raw ? escH(n.slice(0, k)) + '<b>' + escH(n.slice(k, k + raw.length)) + '</b>' + escH(n.slice(k + raw.length)) : escH(n);
+        const sub = it.models.length ? 'ใช้กับ ' + it.models.slice(0, 3).join(', ') + (it.models.length > 3 ? ` +${it.models.length - 3}` : '') : (it.inPlan ? '' : 'ไม่อยู่ในแผนการผลิต');
+        return `<div class="ta-item${i === on ? ' on' : ''}" data-i="${i}">${label}${sub ? `<small>${escH(sub)}</small>` : ''}</div>`;
+      }).join('');
+      list.hidden = false;
+    };
+    input.addEventListener('input', () => { input.dataset.fabric = ''; input.classList.remove('found'); render(); onPick && onPick(null); });
+    input.addEventListener('focus', () => { if (!input.dataset.fabric) render(); });
+    input.addEventListener('blur', () => setTimeout(close, 150));
+    input.addEventListener('keydown', e => {
+      if (list.hidden || !items.length) return;
+      if (e.key === 'ArrowDown') { on = (on + 1) % items.length; e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { on = (on - 1 + items.length) % items.length; e.preventDefault(); }
+      else if (e.key === 'Enter') { e.preventDefault(); pick(items[on]); return; }
+      else return;
+      list.querySelectorAll('.ta-item').forEach((el, i) => el.classList.toggle('on', i === on));
+    });
+    list.addEventListener('mousedown', e => { const el = e.target.closest('.ta-item[data-i]'); if (el) { e.preventDefault(); pick(items[+el.dataset.i]); } });
+  }
+  const fabTA_ = (label) => `<div class="ta"><span class="lbl-s">${label || 'ชื่อผ้า'}</span><input type="text" class="fab key-input" placeholder="พิมพ์ 2–3 ตัว เช่น mv" autocomplete="off" autocapitalize="characters"></div>`;
+  const delBtn_ = (row, after) => { row.querySelector('.del-btn').onclick = () => { row.remove(); after && after(); }; };
+
+  /* ---------- แท็บ 1: จะเข้า ---------- */
+  function addInc() {
+    const row = document.createElement('div');
+    row.className = 'slot-row inc-row';
+    row.innerHTML = `${fabTA_()}
+      <div class="row">
+        <label><span class="lbl-s">เลข PO</span><input type="text" class="po" placeholder="เช่น 12901" autocomplete="off"></label>
+        <label><span class="lbl-s">คาดว่าเข้า</span><input type="date" class="date"></label>
+      </div>
+      <div class="row">
+        <label><span class="lbl-s">จำนวน (หลา)</span><input type="number" class="yards num-input" inputmode="decimal" min="0" step="0.1" placeholder="0"></label>
+        <label><span class="lbl-s">หน้าผ้าตาม PO (นิ้ว)</span><input type="number" class="width num-input" inputmode="decimal" min="0" step="0.5" placeholder="เช่น 57"></label>
+      </div>
+      <div class="sub"></div>
+      <button type="button" class="del-btn">ลบแถวนี้</button>`;
+    attachTA_(row.querySelector('.fab'), it => { row.querySelector('.sub').textContent = it && it.models.length ? 'ใช้กับ ' + it.models.join(', ') : ''; });
+    delBtn_(row);
+    $('incList').appendChild(row);
+  }
+  async function saveInc() {
+    if (!checkBase_()) return;
+    const rows = [];
+    for (const r of document.querySelectorAll('.inc-row')) {
+      const fab = r.querySelector('.fab'), po = up(r.querySelector('.po').value);
+      if (!fab.value && !po) continue;
+      if (!fab.dataset.fabric) return setStatus('เลือกชื่อผ้าจากรายการ (พิมพ์แล้วจิ้ม)', false);
+      if (!po) return setStatus(`ใส่เลข PO ของผ้า ${fab.dataset.fabric}`, false);
+      rows.push({ fabric: fab.dataset.fabric, po, date: r.querySelector('.date').value, yards: num(r.querySelector('.yards').value), width: num(r.querySelector('.width').value) });
+    }
+    if (!rows.length) return setStatus('ยังไม่มีรายการที่กรอก', false);
+    const prog = startSaveProgress_($('btnInc'), 'กำลังบันทึก'); let ok = false;
+    try {
+      await post_({ action: 'FABRIC_INCOMING', date: todayISO_(), rows, updatedBy: reporter_() });
+      setStatus(`บันทึกผ้าที่จะเข้าแล้ว ${rows.length} PO`, true);
+      $('incList').innerHTML = ''; addInc(); ok = true; loadFabrics_();
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+    finally { if (ok) await prog.finish(); else prog.stop(); }
+  }
+
+  /* ---------- แท็บ 2: รับผ้า ---------- */
+  function addRecv() {
+    const row = document.createElement('div');
+    row.className = 'slot-row recv-row';
+    row.innerHTML = `${fabTA_()}
+      <div class="chips"></div>
+      <div class="row">
+        <label><span class="lbl-s">เลข PO</span><input type="text" class="po" placeholder="เช่น 12863" autocomplete="off"></label>
+        <label><span class="lbl-s">วันที่ผ้าเข้า</span><input type="date" class="date" value="${todayISO_()}"></label>
+      </div>
+      <div class="row">
+        <label><span class="lbl-s">จำนวนม้วน</span><input type="number" class="rolls num-input" inputmode="numeric" min="0" placeholder="0"></label>
+        <label><span class="lbl-s">หลาตาม Supplier</span><input type="number" class="yards num-input" inputmode="decimal" min="0" step="0.1" placeholder="0"></label>
+      </div>
+      <div class="row">
+        <label><span class="lbl-s">หน้าผ้าตาม PO (นิ้ว)</span><input type="number" class="width num-input" inputmode="decimal" min="0" step="0.5" placeholder="-"></label>
+        <label><span class="lbl-s">ซัพพลายเออร์ (ถ้ามี)</span><input type="text" class="supplier" placeholder="-"></label>
+      </div>
+      <div class="sub"></div>
+      <button type="button" class="del-btn">ลบแถวนี้</button>`;
+    attachTA_(row.querySelector('.fab'), () => refreshRecvRow_(row));
+    row.querySelectorAll('.rolls, .yards').forEach(i => i.addEventListener('input', recvTotal_));
+    delBtn_(row, recvTotal_);
+    $('recvList').appendChild(row);
+    refreshRecvRow_(row);
+  }
+  // PO ที่คนสั่งผ้ากรอกไว้ล่วงหน้าของผ้านี้ → กดเพื่อเติมให้
+  function refreshRecvRow_(row) {
+    const fab = row.querySelector('.fab').dataset.fabric || '';
+    const f = fabrics.find(x => fabKey(x.fabric) === fabKey(fab));
+    row.querySelector('.sub').textContent = f && f.models.length ? 'ใช้กับ ' + f.models.join(', ') : (row.querySelector('.fab').dataset.isNew ? 'ผ้าใหม่ จะเพิ่มเข้ารายชื่อให้' : '');
+    const list = fab ? incoming.filter(x => fabKey(x.fabric) === fabKey(fab)) : [];
+    const chips = row.querySelector('.chips');
+    chips.innerHTML = list.map((x, i) => `<button type="button" class="chip" data-i="${i}">PO ${escH(x.po)} · คาด ${dm(x.date)} · ${fmt(x.yards)} หลา</button>`).join('');
+    chips.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+      const x = list[+b.dataset.i];
+      row.querySelector('.po').value = x.po;
+      if (x.yards && !row.querySelector('.yards').value) row.querySelector('.yards').value = x.yards;
+      if (x.width) row.querySelector('.width').value = x.width;
+      recvTotal_();
+    });
+  }
+  function recvTotal_() {
+    let r = 0, y = 0;
+    document.querySelectorAll('.recv-row').forEach(x => { r += num(x.querySelector('.rolls').value); y += num(x.querySelector('.yards').value); });
+    $('recvRolls').textContent = fmt(r) + ' ม้วน'; $('recvYards').textContent = fmt(y) + ' หลา';
+  }
+  async function saveRecv() {
+    if (!checkBase_()) return;
+    const rows = [];
+    for (const r of document.querySelectorAll('.recv-row')) {
+      const fab = r.querySelector('.fab'), po = up(r.querySelector('.po').value), rolls = num(r.querySelector('.rolls').value);
+      if (!fab.value && !po && !rolls) continue;
+      if (!fab.dataset.fabric) return setStatus('เลือกชื่อผ้าจากรายการ (พิมพ์แล้วจิ้ม)', false);
+      if (!po) return setStatus(`ใส่เลข PO ของผ้า ${fab.dataset.fabric}`, false);
+      if (!(rolls > 0)) return setStatus(`ใส่จำนวนม้วนของ PO ${po}`, false);
+      rows.push({ fabric: fab.dataset.fabric, po, date: r.querySelector('.date').value || todayISO_(), rolls, yards: num(r.querySelector('.yards').value),
+        width: num(r.querySelector('.width').value), supplier: r.querySelector('.supplier').value.trim() });
+    }
+    if (!rows.length) return setStatus('ยังไม่มีผ้าที่กรอก', false);
+    const prog = startSaveProgress_($('btnRecv'), 'กำลังบันทึก'); let ok = false;
+    try {
+      await post_({ action: 'FABRIC_RECEIVE', date: todayISO_(), rows, updatedBy: reporter_() });
+      setStatus(`บันทึกรับผ้าแล้ว ${rows.length} PO รวม ${fmt(rows.reduce((a, x) => a + x.rolls, 0))} ม้วน ${fmt(rows.reduce((a, x) => a + x.yards, 0))} หลา`, true);
+      $('recvList').innerHTML = ''; addRecv(); recvTotal_(); ok = true; loadFabrics_();
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+    finally { if (ok) await prog.finish(); else prog.stop(); }
+  }
+
+  /* ---------- แท็บ 3: ตรวจผ้า ---------- */
+  let poData = null;
+  $('inspPo').addEventListener('change', loadPo_);
+  $('inspPo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  async function loadPo_(force) {
+    const po = up($('inspPo').value); $('inspPo').value = po;
+    if (force !== true && poData && poData.po === po) return;
+    const info = $('inspInfo');
+    poData = null; $('inspPo').classList.remove('found');
+    if (!po) { info.className = 'sub'; info.textContent = ''; refreshRolls_(); return; }
+    if (!urlReady_()) { info.className = 'sub miss'; info.textContent = 'ยังไม่ได้ตั้งค่า URL'; return; }
+    info.className = 'sub'; info.textContent = 'กำลังค้นหา PO...';
+    try { poData = await api_('action=getPo&po=' + encodeURIComponent(po)); } catch (e) { info.className = 'sub miss'; info.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; return; }
+    if (!poData.found || !poData.rollsIn) {
+      info.className = 'sub miss';
+      info.textContent = poData.found ? `PO ${po} (${poData.fabric}) ยังไม่ได้บันทึกรับผ้า · รับผ้าก่อนแล้วค่อยตรวจ` : `ไม่พบ PO ${po} · บันทึกรับผ้าก่อน`;
+      poData = null; refreshRolls_(); return;
+    }
+    $('inspPo').classList.add('found');
+    info.className = 'sub';
+    info.textContent = `${poData.fabric} • เข้า ${dm(poData.firstRecv)} • ${fmt(poData.rollsIn, 0)} ม้วน • ตรวจแล้ว ${fmt(poData.inspected, 0)} ม้วน` +
+      (poData.widthPo ? ` • หน้าผ้าตาม PO ${fmt(poData.widthPo)}"` : '') + (poData.inspected ? ` • ม้วนที่ตรวจแล้ว: ${poData.rolls.map(r => r.roll).join(', ')}` : '');
+    if (!document.querySelector('.roll-row')) addRoll();
+    refreshRolls_();
+  }
+  function addRoll() {
+    const row = document.createElement('div');
+    row.className = 'slot-row roll-row';
+    row.innerHTML = `
+      <div class="roll-head"><span class="seq">ลำดับ -</span><span class="pill p-none">ยังไม่ครบ</span></div>
+      <div class="row">
+        <label><span class="lbl-s">เลขที่ม้วน</span><input type="text" class="roll key-input" placeholder="เช่น 12" autocomplete="off"></label>
+        <label><span class="lbl-s">ยาวตาม Supplier</span><input type="number" class="sup num-input" inputmode="decimal" min="0" step="0.1" placeholder="หลา"></label>
+      </div>
+      <div class="row">
+        <label><span class="lbl-s">หน้า หัว</span><input type="number" class="w num-input" inputmode="decimal" min="0" step="0.5" placeholder="นิ้ว"></label>
+        <label><span class="lbl-s">หน้า กลาง</span><input type="number" class="w num-input" inputmode="decimal" min="0" step="0.5" placeholder="นิ้ว"></label>
+        <label><span class="lbl-s">หน้า ท้าย</span><input type="number" class="w num-input" inputmode="decimal" min="0" step="0.5" placeholder="นิ้ว"></label>
+      </div>
+      <label><span class="lbl-s">ยาวที่ตรวจได้ (หลา)</span><input type="number" class="len num-input" inputmode="decimal" min="0" step="0.1" placeholder="หลา"></label>
+      <div><span class="lbl-s">แต้มตำหนิ</span><div class="row pts">${DEFECTS.map(d => `<label><span class="lbl-s">${d}</span><input type="number" class="pt num-input" inputmode="numeric" min="0" placeholder="0"></label>`).join('')}</div></div>
+      <label><span class="lbl-s">หมายเหตุ</span><input type="text" class="note" placeholder="เช่น ตัดได้"></label>
+      <div class="msg"></div>
+      <div class="score"><div>คะแนน<small class="calc">ใส่ความยาวกับหน้าผ้า</small></div><div class="big">-</div></div>
+      <button type="button" class="del-btn">ลบม้วนนี้</button>`;
+    row.querySelectorAll('input').forEach(i => i.addEventListener('input', refreshRolls_));
+    // ยาวที่ตรวจ: ถ้าเว้นว่าง เติมตาม Supplier ให้ (แก้ได้)
+    row.querySelector('.sup').addEventListener('change', () => { const l = row.querySelector('.len'); if (!l.value) { l.value = row.querySelector('.sup').value; refreshRolls_(); } });
+    delBtn_(row, refreshRolls_);
+    $('inspList').appendChild(row);
+    refreshRolls_();
+    return row;
+  }
+  function calcRoll_(row) {
+    const ws = Array.from(row.querySelectorAll('.w')).map(i => num(i.value)).filter(x => x > 0);
+    const len = num(row.querySelector('.len').value), sup = num(row.querySelector('.sup').value);
+    const pts = Array.from(row.querySelectorAll('.pt')).map(i => num(i.value));
+    const total = pts.reduce((a, b) => a + b, 0);
+    const avg = ws.length ? ws.reduce((a, b) => a + b, 0) / ws.length : 0;
+    const score = len > 0 && avg > 0 ? Math.round(total * 3600 / len / avg * 10) / 10 : null;
+    return { ws, len, sup, pts, total, avg, score };
+  }
+  function refreshRolls_() {
+    const done = poData ? poData.rolls.map(r => r.roll) : [];
+    let seq = poData ? poData.nextSeq : 1;
+    const seen = {};
+    document.querySelectorAll('.roll-row').forEach(row => {
+      const c = calcRoll_(row), msgs = [];
+      row.querySelector('.seq').textContent = 'ลำดับ ' + seq++;
+      const roll = up(row.querySelector('.roll').value);
+      const rollEl = row.querySelector('.roll');
+      rollEl.classList.remove('num-input', 'over');
+      if (roll && (done.includes(roll) || seen[roll])) { msgs.push(['error', `ม้วน ${roll} ${done.includes(roll) ? 'ตรวจไปแล้ว' : 'กรอกซ้ำในใบนี้'}`]); rollEl.classList.add('num-input', 'over'); }
+      if (roll) seen[roll] = 1;
+      // หน้าผ้า: ต่างกันเกิน 2 นิ้ว (น่าจะคีย์ผิด) หรือแคบกว่าตาม PO
+      const wEls = Array.from(row.querySelectorAll('.w'));
+      wEls.forEach(i => i.classList.remove('warn'));
+      if (c.ws.length >= 2) {
+        const sorted = c.ws.slice().sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+        const odd = wEls.filter(i => num(i.value) && Math.abs(num(i.value) - med) > 2);
+        if (odd.length) { odd.forEach(i => i.classList.add('warn')); msgs.push(['warn', 'หน้าผ้าต่างกันเกิน 2 นิ้ว ตรวจอีกทีว่าไม่ได้คีย์ผิด']); }
+      }
+      if (poData && poData.widthPo && c.ws.some(w => w < poData.widthPo)) msgs.push(['warn', `หน้าผ้าแคบกว่าตาม PO (${fmt(poData.widthPo)}")`]);
+      const lenEl = row.querySelector('.len'); lenEl.classList.remove('warn');
+      if (c.sup && c.len && c.len < c.sup) { lenEl.classList.add('warn'); msgs.push(['warn', `ขาดจาก Supplier ${fmt(c.sup - c.len)} หลา`]); }
+      const m = row.querySelector('.msg');
+      m.className = 'msg' + (msgs.some(x => x[0] === 'error') ? ' error' : msgs.length ? ' warn' : '');
+      m.innerHTML = msgs.map(x => escH(x[1])).join('<br>');
+      const box = row.querySelector('.score'), pill = row.querySelector('.pill');
+      if (c.score == null) {
+        box.className = 'score'; box.querySelector('.big').textContent = '-'; box.querySelector('.calc').textContent = 'ใส่ความยาวที่ตรวจกับหน้าผ้า';
+        pill.className = 'pill p-none'; pill.textContent = 'ยังไม่ครบ';
+      } else {
+        const pass = c.score <= PASS;
+        box.className = 'score ' + (pass ? 'ok' : 'bad');
+        box.firstElementChild.firstChild.textContent = pass ? 'คะแนน ผ่าน' : 'คะแนนเกิน 18';
+        box.querySelector('.calc').textContent = `${fmt(c.total, 0)} แต้ม × 3600 ÷ ${fmt(c.len)} ÷ ${fmt(c.avg)}`;
+        box.querySelector('.big').textContent = c.score.toFixed(1);
+        pill.className = 'pill ' + (pass ? 'p-ok' : 'p-wait'); pill.textContent = pass ? 'ผ่าน' : 'รอพิจารณา';
+      }
+    });
+  }
+  async function saveInsp() {
+    if (!checkBase_()) return;
+    if (!poData) return setStatus('ใส่เลข PO ที่บันทึกรับผ้าแล้วก่อน', false);
+    const rowsEl = Array.from(document.querySelectorAll('.roll-row')).filter(r => r.querySelector('.roll').value || r.querySelector('.len').value);
+    if (!rowsEl.length) return setStatus('ยังไม่มีม้วนที่กรอก', false);
+    for (const r of rowsEl) {
+      const roll = up(r.querySelector('.roll').value), c = calcRoll_(r);
+      if (!roll) return setStatus('ใส่เลขที่ม้วนให้ครบ', false);
+      if (!(c.len > 0) || !c.ws.length) return setStatus(`ม้วน ${roll}: ใส่ความยาวที่ตรวจและหน้าผ้า`, false);
+    }
+    const prog = startSaveProgress_($('btnInsp'), 'กำลังตรวจข้อมูลล่าสุด'); let ok = false;
+    try {
+      poData = await api_('action=getPo&po=' + encodeURIComponent(poData.po));   // กันคนอื่นเพิ่งบันทึกม้วนเดียวกัน
+      refreshRolls_();
+      if (document.querySelector('.roll-row .msg.error')) { setStatus('บันทึกไม่ได้: มีม้วนที่ตรวจไปแล้วหรือกรอกซ้ำ', false); return; }
+      let seq = poData.nextSeq;
+      const rows = rowsEl.map(r => {
+        const c = calcRoll_(r), w = Array.from(r.querySelectorAll('.w')).map(i => num(i.value));
+        return { seq: seq++, roll: up(r.querySelector('.roll').value), supLength: c.sup, wHead: w[0], wMid: w[1], wTail: w[2], length: c.len, points: c.pts, note: r.querySelector('.note').value.trim() };
+      });
+      prog.label('กำลังบันทึก');
+      await post_({ action: 'FABRIC_INSPECT', date: $('inspDate').value || todayISO_(), po: poData.po, fabric: poData.fabric, rows, updatedBy: reporter_() });
+      const wait = rows.filter(x => { const t = x.points.reduce((a, b) => a + b, 0), ws = [x.wHead, x.wMid, x.wTail].filter(v => v > 0); return t * 3600 / x.length / (ws.reduce((a, b) => a + b, 0) / ws.length) > PASS; }).length;
+      setStatus(`บันทึกผลตรวจ PO ${poData.po} แล้ว ${rows.length} ม้วน${wait ? ` · รอพิจารณา ${wait} ม้วน` : ''}`, true);
+      $('inspList').innerHTML = ''; ok = true;
+      await loadPo_(true); loadPending_();
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+    finally { if (ok) await prog.finish(); else prog.stop(); }
+  }
+  async function loadPending_() {
+    const el = $('pendList');
+    if (!urlReady_()) { el.innerHTML = '<div class="empty">ยังไม่ได้ตั้งค่า URL</div>'; return; }
+    try {
+      const d = await api_('action=getPending');
+      const list = (d && d.rolls) || [];
+      el.innerHTML = list.length ? list.map((r, i) => `<div class="pend" data-i="${i}">
+          <p><b>PO ${escH(r.po)} · ม้วน ${escH(r.roll)}</b> · ${escH(r.fabric)} · คะแนน <b style="color:#b91c1c">${fmt(r.score)}</b></p>
+          <p style="font-size:.82rem;color:#64748b">${fmt(r.length)} หลา · ${DEFECTS.map((n, k) => r.points[k] ? `${n} ${r.points[k]}` : '').filter(Boolean).join(', ') || '-'}${r.note ? ' · ' + escH(r.note) : ''} · ตรวจ ${dm(r.date)}</p>
+          <div class="act"><button type="button" data-r="รับได้">รับได้</button><button type="button" class="claim" data-r="เคลม">เคลม</button></div></div>`).join('')
+        : '<div class="empty">ไม่มีม้วนรอพิจารณา</div>';
+      el.querySelectorAll('.pend button').forEach(b => b.onclick = () => decide_(list[+b.closest('.pend').dataset.i], b.dataset.r, b));
+    } catch (e) { el.innerHTML = '<div class="empty">โหลดไม่ได้</div>'; }
+  }
+  async function decide_(r, result, btn) {
+    if (!checkBase_()) return;
+    const box = btn.closest('.pend'); box.querySelectorAll('button').forEach(b => b.disabled = true); btn.textContent = 'กำลังบันทึก...';
+    try {
+      await post_({ action: 'FABRIC_DECIDE', date: todayISO_(), po: r.po, roll: r.roll, result, updatedBy: reporter_() });
+      setStatus(`PO ${r.po} ม้วน ${r.roll}: ${result}`, true);
+      loadPending_();
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); box.querySelectorAll('button').forEach(b => b.disabled = false); btn.textContent = result; }
+  }
+
+  /* ---------- แท็บ 4: เบิกผ้า ---------- */
+  let lotData = null, rolls = [];
+  $('issueLot').addEventListener('change', loadLot_);
+  $('issueLot').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  attachTA_($('issueFab'), async it => { if (!it) { rolls = []; renderRolls_(); return; } try { const d = await api_('action=getRolls&fabric=' + encodeURIComponent(it.fabric)); rolls = d.rolls || []; } catch (e) { rolls = []; } renderRolls_(); });
+  async function loadLot_(force) {
+    const lot = up($('issueLot').value); $('issueLot').value = lot;
+    if (force !== true && lotData && lotData.lot === lot) return;   // change ซ้ำตอนกดปุ่มอื่น ไม่ต้องโหลดใหม่
+    const info = $('issueInfo');
+    lotData = null; rolls = []; $('issueLot').classList.remove('found'); $('issueFabWrap').hidden = true;
+    if (!lot) { info.textContent = ''; renderRolls_(); return; }
+    if (!urlReady_()) { info.className = 'sub miss'; info.textContent = 'ยังไม่ได้ตั้งค่า URL'; return; }
+    info.className = 'sub'; info.textContent = 'กำลังค้นหา LOT...';
+    try { lotData = await api_('action=getLot&lot=' + encodeURIComponent(lot)); } catch (e) { info.className = 'sub miss'; info.textContent = 'ดึงข้อมูลไม่ได้ ตรวจเน็ตแล้วลองใหม่'; return; }
+    if (!lotData.found) { info.className = 'sub miss'; info.textContent = 'ไม่พบ LOT นี้ใน Master_LOT'; lotData = null; renderRolls_(); return; }
+    $('issueLot').classList.add('found');
+    info.className = 'sub';
+    info.textContent = `${lotData.model || '-'} • Order ${fmt(lotData.qty, 0)} ตัว • ผ้า ${lotData.fabric || '(ยังไม่มีในแผน)'}${lotData.issued ? ` • เบิกไปแล้ว ${fmt(lotData.issued)} หลา` : ''}`;
+    if (!lotData.fabric) { $('issueFabWrap').hidden = false; $('issueFab').value = ''; $('issueFab').dataset.fabric = ''; }
+    rolls = lotData.rolls || [];
+    renderRolls_();
+  }
+  const resPill_ = r => r === 'ผ่าน' ? '<span class="pill p-ok">ผ่าน</span>' : r === 'รับได้' ? '<span class="pill p-ok">รับได้</span>' : r === 'รอพิจารณา' ? '<span class="pill p-wait">รอพิจารณา</span>' : `<span class="pill p-none">${escH(r)}</span>`;
+  function usedOf_(po, roll) { let t = 0; document.querySelectorAll('.issue-row').forEach(x => { if (x.dataset.po === po && x.dataset.roll === roll) t += num(x.querySelector('.yards').value); }); return t; }
+  function renderRolls_() {
+    const el = $('issueRolls');
+    if (!lotData) { el.innerHTML = ''; return; }
+    if (!rolls.length) { el.innerHTML = `<div class="empty">${lotData.fabric || $('issueFab').dataset.fabric ? 'ไม่มีม้วนที่ตรวจแล้วเหลือให้เบิก' : 'เลือกชื่อผ้าก่อน'}</div>`; return; }
+    const firstIdx = rolls.findIndex(r => r.remain - usedOf_(r.po, r.roll) > 0.05);
+    el.innerHTML = `<table class="fifo"><tr><th>PO / ม้วน</th><th>เข้า</th><th>ผล</th><th class="r">เหลือ</th><th></th></tr>` +
+      rolls.map((r, i) => { const left = Math.max(0, r.remain - usedOf_(r.po, r.roll)), inList = !!document.querySelector(`.issue-row[data-po="${r.po}"][data-roll="${r.roll}"]`);
+        return `<tr class="${i === firstIdx ? 'first' : ''}"><td>${escH(r.po)} / ${escH(r.roll)}</td><td>${dm(r.recvDate || r.date)}</td><td>${resPill_(r.result)}</td><td class="r">${fmt(left)}</td><td class="r"><button type="button" data-i="${i}" ${inList || left <= 0 ? 'disabled' : ''}>${inList ? 'เลือกแล้ว' : 'เบิก'}</button></td></tr>`; }).join('') + '</table>';
+    el.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const r = rolls[+b.dataset.i]; if (r) addIssue_(r); });
+  }
+  function addIssue_(r) {
+    const row = document.createElement('div');
+    row.className = 'slot-row issue-row'; row.dataset.po = r.po; row.dataset.roll = r.roll;
+    row.innerHTML = `
+      <div class="roll-head"><span>PO ${escH(r.po)} · ม้วน ${escH(r.roll)}</span>${resPill_(r.result)}</div>
+      <div class="row">
+        <label><span class="lbl-s">เบิก (หลา)</span><input type="number" class="yards num-input" inputmode="decimal" min="0" step="0.1" value="${r.remain}"></label>
+        <label><span class="lbl-s">ม้วนนี้เหลือ</span><input type="text" class="num-input" value="${fmt(r.remain)}" disabled></label>
+      </div>
+      <div class="msg"></div>
+      <button type="button" class="del-btn">ลบม้วนนี้</button>`;
+    row.querySelector('.yards').addEventListener('input', refreshIssue_);
+    delBtn_(row, refreshIssue_);
+    $('issueList').appendChild(row);
+    refreshIssue_();
+  }
+  // FIFO: เตือนถ้าเบิกม้วนใหม่ทั้งที่ม้วนที่เข้าก่อนยังเหลือ · เกินที่เหลือ = บล็อก
+  function refreshIssue_() {
+    let total = 0, err = '';
+    document.querySelectorAll('.issue-row').forEach(row => {
+      const r = rolls.find(x => x.po === row.dataset.po && x.roll === row.dataset.roll);
+      const y = num(row.querySelector('.yards').value), m = row.querySelector('.msg'), inp = row.querySelector('.yards');
+      total += y; m.className = 'msg'; m.textContent = ''; inp.classList.remove('over', 'warn');
+      if (!r) return;
+      if (y > r.remain + 0.05) { inp.classList.add('over'); m.className = 'msg error'; m.textContent = `เกินที่เหลือ (${fmt(r.remain)} หลา)`; err = err || `PO ${r.po} ม้วน ${r.roll} เหลือ ${fmt(r.remain)} หลา`; return; }
+      const idx = rolls.indexOf(r);
+      const older = rolls.slice(0, idx).find(o => o.remain - usedOf_(o.po, o.roll) > 0.05);
+      if (older) { inp.classList.add('warn'); m.className = 'msg warn'; m.textContent = `ม้วน ${older.po} / ${older.roll} เข้าก่อน ยังเหลือ ${fmt(older.remain - usedOf_(older.po, older.roll))} หลา ควรเบิกม้วนนั้นก่อน (FIFO)`; }
+      else if (y) m.textContent = y >= r.remain - 0.05 ? 'เบิกหมดม้วน' : `หลังเบิก ม้วนนี้เหลือ ${fmt(r.remain - y)} หลา`;
+    });
+    $('issueTotal').textContent = fmt(total);
+    renderRolls_();
+    return err;
+  }
+  async function saveIssue() {
+    if (!checkBase_()) return;
+    if (!lotData) return setStatus('ใส่เลข LOT ที่จะตัดก่อน', false);
+    const rowsEl = Array.from(document.querySelectorAll('.issue-row')).filter(r => num(r.querySelector('.yards').value) > 0);
+    if (!rowsEl.length) return setStatus('กด "เบิก" ที่ม้วน แล้วใส่จำนวนหลา', false);
+    const prog = startSaveProgress_($('btnIssue'), 'กำลังตรวจยอดล่าสุด'); let ok = false;
+    try {
+      // ดึงคงเหลือล่าสุดอีกครั้ง กันมีคนเพิ่งเบิกม้วนเดียวกัน
+      const fab = lotData.fabric || $('issueFab').dataset.fabric;
+      const d = await api_('action=getRolls&fabric=' + encodeURIComponent(fab));
+      const fresh = d.rolls || [];
+      rolls = rolls.map(r => fresh.find(x => x.po === r.po && x.roll === r.roll) || Object.assign({}, r, { remain: 0 }));
+      const err = refreshIssue_();
+      if (err) { setStatus('บันทึกไม่ได้: ' + err, false); return; }
+      const rows = rowsEl.map(r => ({ po: r.dataset.po, roll: r.dataset.roll, yards: num(r.querySelector('.yards').value), lot: lotData.lot, model: lotData.model }));
+      prog.label('กำลังบันทึก');
+      await post_({ action: 'FABRIC_ISSUE', date: todayISO_(), rows, updatedBy: reporter_() });
+      setStatus(`บันทึกเบิกผ้าให้ LOT ${lotData.lot} แล้ว ${rows.length} ม้วน รวม ${fmt(rows.reduce((a, x) => a + x.yards, 0))} หลา`, true);
+      $('issueList').innerHTML = ''; ok = true;
+      await loadLot_(true); refreshIssue_();
+    } catch (e) { setStatus('บันทึกไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่', false); }
+    finally { if (ok) await prog.finish(); else prog.stop(); }
+  }
+
+  addInc(); addRecv(); addRoll(); recvTotal_();
+  const t0 = (location.search.match(/[?&]tab=(inc|recv|insp|issue)/) || [])[1] || 'recv';
+  switchTab(t0);
+  loadFabrics_();
+</script>
+</body>
+</html>
