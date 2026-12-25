@@ -19,7 +19,7 @@
  * อัปเดตโค้ด: วางทับ > Run setup อีกครั้ง (ไม่ลบข้อมูลเดิม) > Deploy > Manage deployments > แก้ไข > New version
  */
 
-const MASTER_SHEET_ID = '';   // ← ID ของ Google Sheet แผนกตัด (ว่าง = ใช้แท็บ Master_LOT ในชีตนี้)
+const MASTER_SHEET_ID = '1P2sw4gyTp2gwnlBtBWHJsYcQdT2uLg544TnO7GPgpHk';   // ← ID ของ Google Sheet แผนกตัด (ว่าง = ใช้แท็บ Master_LOT ในชีตนี้)
 const SH_MASTER = 'Master_LOT';
 const SH_CUT_PLAN = 'Cutting_Plan';          // แผนตัดในชีตแผนกตัด (วันที่ | LOT | Model | Shipment)
 const PASS_SCORE = 18;
