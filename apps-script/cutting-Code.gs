@@ -38,7 +38,7 @@ const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล
 
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
-const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก', 'วิธีปูผ้า'];
+const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก', 'วิธีปูผ้า', 'จำนวนโต๊ะ'];
 const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
 const HEAD_PLAN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
 const HEAD_TABLE = ['Timestamp', 'วันที่', 'โต๊ะ', 'ปูมือ', 'ปูเครื่อง', 'จำนวนคน', 'ผู้กรอก'];
@@ -97,7 +97,7 @@ function doPost(e) {
 
     if (d.action === 'CUTTING_OUTPUT') {
       const out = rows.map(r => [now, date, d.table || '', norm_(r.lot), r.model || '', r.shipment || '',
-        Number(r.qty) || 0, r.note || '', who, r.method || '']);
+        Number(r.qty) || 0, r.note || '', who, r.method || '', Number(r.tables) || '']);
       append_(SH_OUTPUT, out);
       // หมายเหตุอื่นๆ ของรอบนี้ (1 ข้อความต่อการกดบันทึก)
       const note = String(d.note || '').trim();
@@ -259,7 +259,7 @@ function dashboard_(from, to) {
       daily[d] = daily[d] || { date: d, A: 0, B: 0, other: 0 };
       if (t === 'A' || t === 'B') daily[d][t] += qty; else daily[d].other += qty;
       cuts.push({ date: d, table: t, lot: lot, model: L.model, shipment: L.shipment, qty: qty,
-        note: String(r[7] || ''), by: String(r[8] || ''), method: String(r[9] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
+        note: String(r[7] || ''), by: String(r[8] || ''), method: String(r[9] || ''), tables: Number(r[10]) || 0, at: r[0] instanceof Date ? r[0].getTime() : 0 });
     }
   });
 
