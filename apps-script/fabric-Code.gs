@@ -29,6 +29,7 @@ const SH_INSP = 'Fabric_Inspect';
 const SH_DEC = 'Fabric_Decide';
 const SH_ISSUE = 'Fabric_Issue';
 const SH_NAMES = 'Fabric_Names';
+const SH_HIST = 'ผ้าเข้า_ประวัติ';   // ประวัติจากที่ประชุม (คนกรอกเอง) · สคริปต์อ่านอย่างเดียว ห้ามเขียน/ลบ · ไม่นับในคงเหลือ
 
 const HEAD_INC = ['Timestamp', 'PO', 'ชื่อผ้า', 'วันที่คาดว่าเข้า', 'หลา', 'หน้าผ้าตาม PO (นิ้ว)', 'ผู้กรอก'];
 const HEAD_RECV = ['Timestamp', 'วันที่ผ้าเข้า', 'PO', 'ชื่อผ้า', 'จำนวนม้วน', 'หลาตาม Supplier', 'หน้าผ้าตาม PO (นิ้ว)', 'ซัพพลายเออร์', 'ผู้กรอก'];
@@ -310,6 +311,7 @@ function fabricMap_() {
   values_(SH_NAMES).forEach(r => add(r[0], 'added'));
   values_(SH_INC).forEach(r => add(r[2], 'added'));
   values_(SH_RECV).forEach(r => add(r[3], 'added'));
+  history_().forEach(h => add(h.fabric, 'history'));
   return by;
 }
 function fabricList_() {
@@ -322,6 +324,22 @@ function addName_(name) {
   const n = name_(name); if (!n) return;
   if (fabricMap_()[fabKey_(n)]) return;
   append_(SH_NAMES, [[n]]);
+}
+
+/** แท็บ ผ้าเข้า_ประวัติ: อ่านตามชื่อหัวคอลัมน์ (วันที่, ชื่อผ้า, PO, หลา, หมายเหตุ) · อ่านอย่างเดียว
+ *  วันที่ในแท็บนี้ = วันประชุม ไม่ใช่วันที่ผ้าเข้าจริง */
+function history_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SH_HIST);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const all = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+  const head = all[0].map(h => String(h).trim());
+  const col = names => { for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
+  const cD = col(['วันที่']), cF = col(['ชื่อผ้า']), cP = col(['PO']), cY = col(['หลา']), cN = col(['หมายเหตุ']);
+  const g = (r, c) => c < 0 ? '' : r[c];
+  return all.slice(1).map(r => ({
+    meetingDate: dateStr_(g(r, cD)), fabric: name_(g(r, cF)), po: String(g(r, cP) || '').trim(),
+    yards: round1_(num_(g(r, cY))), note: String(g(r, cN) || '').trim()
+  })).filter(h => h.fabric || h.po).sort((a, c) => c.meetingDate.localeCompare(a.meetingDate));
 }
 
 /* ---------------- Dashboard ---------------- */
@@ -384,6 +402,7 @@ function dashboard_(from, to) {
     plan: plan,
     daily: Object.keys(daily).sort().reverse().map(k => daily[k]),
     issues: b.issues.filter(x => inRange(x.date)).sort((a, c) => c.date.localeCompare(a.date) || c.at - a.at),
+    history: history_(),   // แสดงเป็นประวัติอย่างเดียว ไม่รวมใน kpi / คงเหลือ
     updated: new Date().toISOString()
   };
 }

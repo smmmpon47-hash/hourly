@@ -238,7 +238,7 @@
       if (!q) { close(); return; }
       const hit = fabrics.filter(f => fabKey(f.fabric).includes(q))
         .sort((a, b) => (fabKey(b.fabric).startsWith(q) - fabKey(a.fabric).startsWith(q)) || a.fabric.localeCompare(b.fabric)).slice(0, 8);
-      items = hit.map(f => ({ fabric: f.fabric, models: f.models || [], inPlan: f.inPlan }));
+      items = hit.map(f => ({ fabric: f.fabric, models: f.models || [], inPlan: f.inPlan, src: f.src }));
       if (q.length >= 3 && !fabrics.some(f => fabKey(f.fabric) === q)) items.push({ fabric: up(input.value).replace(/\s+/g, ' '), isNew: true, models: [] });
       on = 0;
       if (!items.length) { list.innerHTML = '<div class="ta-item" style="cursor:default;color:#94a3b8">ไม่พบ · พิมพ์ต่ออย่างน้อย 3 ตัวเพื่อเพิ่มผ้าใหม่</div>'; list.hidden = false; return; }
@@ -247,7 +247,7 @@
         if (it.isNew) return `<div class="ta-item new" data-i="${i}">+ เพิ่มผ้าใหม่ "${escH(it.fabric)}"<small>ยังไม่อยู่ในแผนการผลิต · ครั้งหน้าจะขึ้นให้เลือก</small></div>`;
         const n = it.fabric, k = n.toUpperCase().indexOf(raw);
         const label = k >= 0 && raw ? escH(n.slice(0, k)) + '<b>' + escH(n.slice(k, k + raw.length)) + '</b>' + escH(n.slice(k + raw.length)) : escH(n);
-        const sub = it.models.length ? 'ใช้กับ ' + it.models.slice(0, 3).join(', ') + (it.models.length > 3 ? ` +${it.models.length - 3}` : '') : (it.inPlan ? '' : 'ไม่อยู่ในแผนการผลิต');
+        const sub = it.models.length ? 'ใช้กับ ' + it.models.slice(0, 3).join(', ') + (it.models.length > 3 ? ` +${it.models.length - 3}` : '') : (it.inPlan ? '' : it.src === 'history' ? 'มีในประวัติผ้าเข้า (ยังไม่อยู่ในแผนการผลิต)' : 'ไม่อยู่ในแผนการผลิต');
         return `<div class="ta-item${i === on ? ' on' : ''}" data-i="${i}">${label}${sub ? `<small>${escH(sub)}</small>` : ''}</div>`;
       }).join('');
       list.hidden = false;
