@@ -161,7 +161,7 @@
 
   <!-- แท็บ 2: ส่งปัก / สกรีน -->
   <div class="prod-page" id="pageSend">
-    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนชิ้นที่ส่ง • กระเป๋าที่ปัก 2 ข้าง ให้เลือก "ตัวละ 2 ชิ้น"</div>
+    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนชิ้นที่ส่ง • เลือกว่ารุ่นนี้กางเกงมีกระเป๋ากี่ข้าง</div>
     <div id="sendList"></div>
     <button type="button" class="btn-add" onclick="addSendRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
@@ -290,10 +290,10 @@
           const val = box.checked ? (Number(qtyEl.value) || 0) : 0;
           const remain = cap - used;
           usedInForm[key] = (usedInForm[key] || 0) + Math.min(val, Math.max(remain, 0));
-          if (box.checked && cut) parts.push(`${name}: ${used ? `ส่งไปแล้ว ${fmt(used)} ชิ้น · ` : ''}ส่งได้อีก ${fmt(Math.max(remain, 0))} ชิ้น${pcs > 1 ? ` (ตัวละ ${pcs} ชิ้น)` : ''}${was && was !== pcs ? `\nครั้งก่อนเลือก "ตัวละ ${was} ชิ้น" ตรวจอีกครั้งว่าถูกไหม` : ''}`);
+          if (box.checked && cut) parts.push(`${name}: ${used ? `ส่งไปแล้ว ${fmt(used)} ชิ้น · ` : ''}ส่งได้อีก ${fmt(Math.max(remain, 0))} ชิ้น${pcs > 1 ? ` (กระเป๋า ${pcs} ข้าง)` : ''}${was && was !== pcs ? `\nครั้งก่อนเลือก "${was} ข้าง" ตรวจอีกครั้งว่าถูกไหม` : ''}`);
           if (val > remain) {
             qtyEl.classList.add('order-over');
-            bad = bad || `ส่ง${name}ได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ชิ้น (ตัดแล้ว ${fmt(cut)} ตัว${pcs > 1 ? ` × ตัวละ ${pcs} ชิ้น` : ''})`;
+            bad = bad || `ส่ง${name}ได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ชิ้น (ตัดแล้ว ${fmt(cut)} ตัว${pcs > 1 ? ` × กระเป๋า ${pcs} ข้าง` : ''})`;
           }
         });
         orderEl.textContent = bad ? `เกิน! ${bad}` : parts.join('\n');
@@ -395,8 +395,8 @@
   function pcsHtml_(kind) {
     const name = kind + '-p-' + (++sendSeq);
     const job = kind === 'emb' ? 'ปัก' : 'สกรีน';
-    return `<div class="vendor-pick pcs-pick ${kind}-pcs" role="radiogroup" aria-label="${job}ตัวละกี่ชิ้น" hidden><span class="lbl-s">${job}ตัวละกี่ชิ้น</span>` +
-      [1, 2].map(v => `<label class="vchip"><input type="radio" name="${name}" value="${v}"${v === 1 ? ' checked' : ''}><span>ตัวละ ${v} ชิ้น</span></label>`).join('') +
+    return `<div class="vendor-pick pcs-pick ${kind}-pcs" role="radiogroup" aria-label="รุ่นนี้กางเกงมีกระเป๋ากี่ข้าง (${job})" hidden><span class="lbl-s">รุ่นนี้กางเกงมีกระเป๋ากี่ข้าง</span>` +
+      [1, 2].map(v => `<label class="vchip"><input type="radio" name="${name}" value="${v}"${v === 1 ? ' checked' : ''}><span>${v} ข้าง</span></label>`).join('') +
       `</div>`;
   }
   const pcsOf_ = (row, kind) => { const c = row.querySelector('.' + kind + '-pcs input:checked'); return c ? Number(c.value) || 1 : 1; };
