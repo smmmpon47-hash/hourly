@@ -39,7 +39,7 @@ const OVERDUE_DAYS = 7;   // ส่งไปเกินกี่วันแล
 const HEAD_NOTE = ['Timestamp', 'วันที่', 'โต๊ะ', 'หมายเหตุ', 'ผู้กรอก'];
 const HEAD_MASTER = ['LOT', 'Model', 'Order', 'Shipment'];
 const HEAD_OUTPUT = ['Timestamp', 'วันที่', 'โต๊ะ', 'LOT', 'Model', 'Shipment', 'ยอดตัด', 'หมายเหตุ', 'ผู้กรอก', 'วิธีปูผ้า', 'จำนวนโต๊ะ'];
-const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน'];
+const HEAD_SEND = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ส่งปัก', 'ส่งสกรีน', 'ผู้กรอก', 'ร้านปัก', 'ร้านสกรีน', 'ปัก ชิ้น/ตัว', 'สกรีน ชิ้น/ตัว'];
 const HEAD_PLAN = ['Timestamp', 'วันที่', 'LOT', 'Model', 'Shipment', 'ผู้กรอก'];
 const HEAD_TABLE = ['Timestamp', 'วันที่', 'โต๊ะ', 'ปูมือ', 'ปูเครื่อง', 'จำนวนคน', 'ผู้กรอก'];
 const HEAD_DONE = ['Timestamp', 'วันที่ส่งลงเย็บครบ', 'LOT', 'Model', 'ผู้กรอก'];
@@ -108,7 +108,8 @@ function doPost(e) {
       if (hand || machine || Number(d.people) > 0) append_(SH_TABLE, [[now, date, d.table || '', hand ? 'Y' : '', machine ? 'Y' : '', Number(d.people) || '', who]]);
     } else if (d.action === 'CUTTING_SEND') {
       const out = rows.map(r => [now, date, norm_(r.lot), r.model || '', r.shipment || '',
-        Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '']);
+        Number(r.embroidery) || 0, Number(r.screen) || 0, who, r.embVendor || '', r.screenVendor || '',
+        Number(r.embroidery) > 0 ? pcs_(r.embPcs) : '', Number(r.screen) > 0 ? pcs_(r.scrPcs) : '']);
       append_(SH_SEND, out);
     } else if (d.action === 'CUTTING_RETURN') {
       // งานเก็บเป็นคำไทย (ปัก / สกรีน) ให้อ่านในชีตได้ตรง ๆ
@@ -169,6 +170,12 @@ function fabricCol_() {
   return 7;
 }
 
+// ชิ้นต่อตัวของงานปัก / สกรีน (เลือกตอนส่ง เช่น กระเป๋า 2 ข้าง = 2) · ว่าง = 1
+function pcs_(v) {
+  const x = Number(v);
+  return x >= 1 && x <= 20 ? Math.round(x) : 1;
+}
+
 function masterMap_() {
   const map = {}, fc = fabricCol_();
   values_(SH_MASTER).forEach(r => {
@@ -209,12 +216,17 @@ function findLot_(lot) {
   let cutDone = 0;
   values_(SH_OUTPUT).forEach(r => { if (norm_(r[3]) === key) cutDone += Number(r[6]) || 0; });
   // ยอดส่งปัก / สกรีนสะสม (ใช้ล็อกไม่ให้ส่งเกินยอดที่ตัดแล้ว)
-  let embDone = 0, scrDone = 0;
-  values_(SH_SEND).forEach(r => { if (norm_(r[2]) === key) { embDone += Number(r[5]) || 0; scrDone += Number(r[6]) || 0; } });
+  // ยอดส่งนับเป็นชิ้น · ชิ้นต่อตัวใช้ค่าที่เลือกครั้งล่าสุดของ LOT นี้ (เพดาน = ยอดตัด × ชิ้นต่อตัว)
+  let embDone = 0, scrDone = 0, embPcs = 0, scrPcs = 0;
+  values_(SH_SEND).forEach(r => { if (norm_(r[2]) === key) {
+    embDone += Number(r[5]) || 0; scrDone += Number(r[6]) || 0;
+    if (Number(r[5]) > 0) embPcs = pcs_(r[10]);
+    if (Number(r[6]) > 0) scrPcs = pcs_(r[11]);
+  } });
   // ส่งไป / รับกลับแล้ว แยกตามงาน + ร้าน (ใช้ล็อกไม่ให้รับกลับเกินยอดที่ส่งไปร้านนั้น)
   const shops = shopTrack_().filter(x => x.lot === key)
     .map(x => ({ job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret }));
-  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, line: m.line, fabric: m.fabric, cutDone: cutDone, embDone: embDone, scrDone: scrDone, shops: shops };
+  return { found: true, model: m.model, qty: m.qty, shipment: m.shipment, needEmb: m.needEmb, needScr: m.needScr, line: m.line, fabric: m.fabric, cutDone: cutDone, embDone: embDone, scrDone: scrDone, embPcs: embPcs, scrPcs: scrPcs, shops: shops };
 }
 
 /**
@@ -272,7 +284,7 @@ function dashboard_(from, to) {
     needEmb: !!(master[lot] && master[lot].needEmb), needScr: !!(master[lot] && master[lot].needScr),
     line: (master[lot] && master[lot].line) || '',
     fabric: (master[lot] && master[lot].fabric) || '',
-    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
+    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embPcs: 0, scrPcs: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
   });
 
   const daily = {};
@@ -301,8 +313,10 @@ function dashboard_(from, to) {
     const emb = Number(r[5]) || 0, scr = Number(r[6]) || 0;
     const L = getLot(lot, r[3], r[4]);
     L.emb += emb; L.scr += scr;
+    if (emb > 0) L.embPcs = pcs_(r[10]);
+    if (scr > 0) L.scrPcs = pcs_(r[11]);
     if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, emb: emb, scr: scr, by: String(r[7] || ''),
-      embVendor: String(r[8] || ''), scrVendor: String(r[9] || '') });
+      embVendor: String(r[8] || ''), scrVendor: String(r[9] || ''), embPcs: emb > 0 ? pcs_(r[10]) : 0, scrPcs: scr > 0 ? pcs_(r[11]) : 0 });
   });
 
   const ret = [];

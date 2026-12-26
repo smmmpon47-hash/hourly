@@ -57,6 +57,7 @@
     /* เลือกร้านที่ส่ง (ขึ้นเมื่อติ๊กปัก / สกรีน) */
     .vendor-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -2px 0 4px 30px; }
     .vendor-pick[hidden] { display: none; }
+    .vendor-pick .lbl-s { grid-column: 1 / -1; margin-bottom: -4px; }
     .vchip { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1.8px solid #cbd5e1; border-radius: 12px; background: #fff; font-size: 1rem; font-weight: 700; color: #475569; cursor: pointer; padding: 0 8px; }
     .vchip input { width: 20px; height: 20px; margin: 0; accent-color: #0d9488; }
     .vchip:has(input:checked) { border-color: #0d9488; background: #f0fdfa; color: #0f766e; box-shadow: 0 0 0 3px rgba(13,148,136,.15); }
@@ -160,7 +161,7 @@
 
   <!-- แท็บ 2: ส่งปัก / สกรีน -->
   <div class="prod-page" id="pageSend">
-    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนที่ส่ง</div>
+    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนที่ส่ง (นับเป็นชิ้น เช่น กระเป๋าปัก 2 ข้าง = 2 ชิ้นต่อตัว)</div>
     <div id="sendList"></div>
     <button type="button" class="btn-add" onclick="addSendRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
@@ -172,7 +173,7 @@
 
   <!-- แท็บ 3: รับกลับปัก / สกรีน -->
   <div class="prod-page" id="pageRet">
-    <div class="info-banner">กรอก LOT เลือกงานและร้าน แล้วใส่จำนวนที่รับกลับ • งานที่ส่งไปก่อนเริ่มใช้ระบบก็บันทึกได้</div>
+    <div class="info-banner">กรอก LOT เลือกงานและร้าน แล้วใส่จำนวนที่รับกลับ (ชิ้น) • งานที่ส่งไปก่อนเริ่มใช้ระบบก็บันทึกได้</div>
     <div id="retList"></div>
     <button type="button" class="btn-add" onclick="addRetRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
@@ -266,27 +267,32 @@
       if (isRet) { const e = refreshRet_(row, d, usedInForm); if (e && !firstError) firstError = e; return; }
 
       if (!isCut) {
-        // ส่งปัก / สกรีนได้ไม่เกินยอดที่ตัดแล้ว (นับเป็นตัว)
+        // ส่งปัก / สกรีนได้ไม่เกินยอดที่ตัดแล้ว × ชิ้นต่อตัว (นับเป็นชิ้น · ชิ้นต่อตัวเลือกในแถว ค่าเริ่มต้น = ที่ LOT นี้เคยเลือกครั้งล่าสุด)
         orderEl.className = 'slot-order-text';
         orderEl.textContent = '';
-        const jobs = [['emb', 'ปัก', 'embDone'], ['scr', 'สกรีน', 'scrDone']];
+        const jobs = [['emb', 'ปัก', 'embDone', 'embPcs'], ['scr', 'สกรีน', 'scrDone', 'scrPcs']];
         jobs.forEach(([k]) => row.querySelector('.' + k + '-qty').classList.remove('order-over'));
         if (!d || !d.found) return;
+        if (row.dataset.pcsLot !== lot) {
+          row.dataset.pcsLot = lot;
+          jobs.forEach(([k, , , pf]) => { const v = Number(d[pf]) || 1, i = row.querySelector(`.${k}-pcs input[value="${v}"]`); if (i) i.checked = true; });
+        }
         const cut = Number(d.cutDone) || 0;
         const parts = [`ตัดแล้ว ${fmt(cut)} / Order ${d.qty ? fmt(d.qty) : '-'}`];
         let bad = '';
-        jobs.forEach(([k, name, field]) => {
-          if (d[field] == null) return;             // Apps Script เวอร์ชันเก่า: ไม่ล็อก
+        jobs.forEach(([k, name, field, pf]) => {
+          if (d[field] == null) return;
+          const pcs = pcsOf_(row, k), cap = cut * pcs, was = Number(d[pf]) || 0;             // Apps Script เวอร์ชันเก่า: ไม่ล็อก
           const key = lot + '|' + k;
           const used = (Number(d[field]) || 0) + (usedInForm[key] || 0);
           const box = row.querySelector('.' + k), qtyEl = row.querySelector('.' + k + '-qty');
           const val = box.checked ? (Number(qtyEl.value) || 0) : 0;
-          const remain = cut - used;
+          const remain = cap - used;
           usedInForm[key] = (usedInForm[key] || 0) + Math.min(val, Math.max(remain, 0));
-          parts.push(`${name}แล้ว ${fmt(used)} · ส่งได้อีก ${fmt(Math.max(remain, 0))}`);
+          parts.push(`ส่ง${name}แล้ว ${fmt(used)} · ส่งได้อีก ${fmt(Math.max(remain, 0))} ชิ้น${pcs > 1 ? ` (${pcs} ชิ้น/ตัว)` : ''}${box.checked && was && was !== pcs ? ` (ครั้งก่อนส่งแบบ ${was} ชิ้น/ตัว)` : ''}`);
           if (val > remain) {
             qtyEl.classList.add('order-over');
-            bad = bad || `${name}ได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ตัว (ตัดแล้วแค่ ${fmt(cut)})`;
+            bad = bad || `${name}ได้อีกไม่เกิน ${fmt(Math.max(remain, 0))} ชิ้น (ตัดแล้ว ${fmt(cut)} ตัว × ${pcs} ชิ้น)`;
           }
         });
         orderEl.textContent = bad ? `เกิน! ${bad}` : parts.join(' • ');
@@ -380,10 +386,18 @@
   /* ---------- แท็บ 2: ส่งปัก / สกรีน ---------- */
   function vendorHtml_(kind, label) {
     const name = kind + '-v-' + (++sendSeq);
-    return `<div class="vendor-pick ${kind}-vendor" role="radiogroup" aria-label="${label}" hidden>` +
+    return `<div class="vendor-pick ${kind}-vendor" role="radiogroup" aria-label="${label}" hidden><span class="lbl-s">${label}</span>` +
       VENDORS.map(v => `<label class="vchip"><input type="radio" name="${name}" value="${escH(v)}"><span>${escH(v)}</span></label>`).join('') +
       `</div>`;
   }
+  // ชิ้นต่อตัว (เช่น กระเป๋าปักข้างเดียว = 1, ปัก 2 ข้าง = 2) · ยอดส่ง / รับกลับนับเป็นชิ้น
+  function pcsHtml_(kind) {
+    const name = kind + '-p-' + (++sendSeq);
+    return `<div class="vendor-pick pcs-pick ${kind}-pcs" role="radiogroup" aria-label="ชิ้นต่อตัว" hidden><span class="lbl-s">ชิ้นต่อตัว</span>` +
+      [1, 2].map(v => `<label class="vchip"><input type="radio" name="${name}" value="${v}"${v === 1 ? ' checked' : ''}><span>${v} ชิ้น/ตัว</span></label>`).join('') +
+      `</div>`;
+  }
+  const pcsOf_ = (row, kind) => { const c = row.querySelector('.' + kind + '-pcs input:checked'); return c ? Number(c.value) || 1 : 1; };
   const vendorOf_ = (row, kind) => { const c = row.querySelector('.' + kind + '-vendor input:checked'); return c ? c.value : ''; };
 
   function addSendRow() {
@@ -397,19 +411,22 @@
         <label class="chk"><input type="checkbox" class="emb"><span>ปัก</span></label>
         <input type="number" class="emb-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งปัก" disabled>
       </div>
+      ${pcsHtml_('emb')}
       ${vendorHtml_('emb', 'ร้านปัก')}
       <div class="row" style="align-items:center">
         <label class="chk"><input type="checkbox" class="scr"><span>สกรีน</span></label>
         <input type="number" class="scr-qty slot-input" min="0" inputmode="numeric" placeholder="จำนวน" aria-label="จำนวนส่งสกรีน" disabled>
       </div>
+      ${pcsHtml_('scr')}
       ${vendorHtml_('scr', 'ร้านสกรีน')}
       <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
     bindRow_(row);
     [['.emb', '.emb-qty'], ['.scr', '.scr-qty']].forEach(([c, q]) => {
       const box = row.querySelector(c), qty = row.querySelector(q);
-      const pick = row.querySelector(c + '-vendor');
+      const pick = row.querySelector(c + '-vendor'), pcs = row.querySelector(c + '-pcs');
+      pcs.addEventListener('change', refreshRows_);
       box.addEventListener('change', () => {
-        qty.disabled = !box.checked; pick.hidden = !box.checked;
+        qty.disabled = !box.checked; pick.hidden = !box.checked; pcs.hidden = !box.checked;
         if (!box.checked) { qty.value = ''; pick.querySelectorAll('input').forEach(i => i.checked = false); } else qty.focus();
         refreshRows_();
       });
@@ -451,7 +468,7 @@
         <div class="out"><span class="k">ค้างที่ร้าน</span><span class="v s-out">0</span></div>
       </div>
       <div class="row">
-        <label class="grow"><span class="lbl-s">รับกลับครั้งนี้ (ตัว)</span><input type="number" class="qty ret-qty slot-input" min="0" inputmode="numeric" placeholder="0"></label>
+        <label class="grow"><span class="lbl-s">รับกลับครั้งนี้ (ชิ้น)</span><input type="number" class="qty ret-qty slot-input" min="0" inputmode="numeric" placeholder="0"></label>
       </div>
       <div class="slot-order-text"></div>
       <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
@@ -519,10 +536,10 @@
     row.querySelector('.s-out').textContent = fmt(Math.max(left, 0));
     if (val > left) {
       qtyEl.classList.add('order-over'); orderEl.classList.add('warn');
-      orderEl.textContent = `รับเกินยอดที่บันทึกส่งไว้ ${fmt(val - Math.max(left, 0))} ตัว · ถ้ามีส่งไปก่อนเริ่มใช้ระบบ บันทึกได้ ถ้าไม่ใช่ให้ตรวจจำนวนอีกครั้ง`;
+      orderEl.textContent = `รับเกินยอดที่บันทึกส่งไว้ ${fmt(val - Math.max(left, 0))} ชิ้น · ถ้ามีส่งไปก่อนเริ่มใช้ระบบ บันทึกได้ ถ้าไม่ใช่ให้ตรวจจำนวนอีกครั้ง`;
       return '';
     }
-    if (val) orderEl.textContent = val === left ? `รับครบ ${name} แล้ว` : `หลังรับครั้งนี้ ค้างที่ร้านอีก ${fmt(left - val)} ตัว`;
+    if (val) orderEl.textContent = val === left ? `รับครบ ${name} แล้ว` : `หลังรับครั้งนี้ ค้างที่ร้านอีก ${fmt(left - val)} ชิ้น`;
     return '';
   }
 
@@ -562,7 +579,7 @@
       prog.label('กำลังบันทึก');
       await post_({ action: 'CUTTING_RETURN', date: todayISO_(), rows, updatedBy: reporter_() });
       const sum = k => rows.filter(x => x.job === k).reduce((a, x) => a + x.qty, 0);
-      setStatus(`บันทึกรับกลับแล้ว ${rows.length} LOT (ปัก ${fmt(sum('emb'))} · สกรีน ${fmt(sum('scr'))} ตัว)`, true);
+      setStatus(`บันทึกรับกลับแล้ว ${rows.length} LOT (ปัก ${fmt(sum('emb'))} · สกรีน ${fmt(sum('scr'))} ชิ้น)`, true);
       rows.forEach(x => { delete lotInfo[x.lot]; });
       document.getElementById('retList').innerHTML = ''; addRetRow();
       ok = true;
@@ -675,7 +692,8 @@
       if (emb && !embV) return setStatus(`เลือกร้านปักของ LOT ${l.lot}`, false);
       if (scr && !scrV) return setStatus(`เลือกร้านสกรีนของ LOT ${l.lot}`, false);
       rows.push({ lot: l.lot, model: l.d.model || '', shipment: l.d.shipment || '',
-        embroidery: emb ? embQty : 0, embVendor: embV, screen: scr ? scrQty : 0, screenVendor: scrV });
+        embroidery: emb ? embQty : 0, embVendor: embV, embPcs: emb ? pcsOf_(r, 'emb') : '',
+        screen: scr ? scrQty : 0, screenVendor: scrV, scrPcs: scr ? pcsOf_(r, 'scr') : '' });
     }
     if (!rows.length) return setStatus('ยังไม่มี LOT ที่กรอก', false);
     const prog = startSaveProgress_(btn, 'กำลังตรวจยอดล่าสุด');
