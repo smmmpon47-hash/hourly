@@ -161,7 +161,7 @@
 
   <!-- แท็บ 2: ส่งปัก / สกรีน -->
   <div class="prod-page" id="pageSend">
-    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนชิ้นที่ส่ง • เลือกว่ารุ่นนี้กางเกงมีกระเป๋ากี่ข้าง</div>
+    <div class="info-banner">ติ๊กปัก สกรีน หรือทั้งสองอย่าง แล้วใส่จำนวนชิ้นที่ส่ง • งานปักให้เลือกว่ารุ่นนี้กางเกงมีกระเป๋ากี่ข้าง</div>
     <div id="sendList"></div>
     <button type="button" class="btn-add" onclick="addSendRow()">+ เพิ่ม LOT</button>
     <div class="sum-box split">
@@ -419,16 +419,15 @@
         <label class="chk"><input type="checkbox" class="scr"><span>สกรีน</span></label>
         <input type="number" class="scr-qty slot-input" min="0" inputmode="numeric" placeholder="กี่ชิ้น" aria-label="จำนวนชิ้นที่ส่งสกรีน" disabled>
       </div>
-      ${pcsHtml_('scr')}
       ${vendorHtml_('scr', 'ร้านสกรีน')}
       <button type="button" class="slot-del-btn" style="align-self:flex-end">ลบ LOT นี้</button>`;
     bindRow_(row);
     [['.emb', '.emb-qty'], ['.scr', '.scr-qty']].forEach(([c, q]) => {
       const box = row.querySelector(c), qty = row.querySelector(q);
       const pick = row.querySelector(c + '-vendor'), pcs = row.querySelector(c + '-pcs');
-      pcs.addEventListener('change', refreshRows_);
+      if (pcs) pcs.addEventListener('change', refreshRows_);   // กระเป๋ากี่ข้าง: มีเฉพาะงานปัก (สกรีนนับ 1 ชิ้นต่อตัวเสมอ)
       box.addEventListener('change', () => {
-        qty.disabled = !box.checked; pick.hidden = !box.checked; pcs.hidden = !box.checked;
+        qty.disabled = !box.checked; pick.hidden = !box.checked; if (pcs) pcs.hidden = !box.checked;
         if (!box.checked) { qty.value = ''; pick.querySelectorAll('input').forEach(i => i.checked = false); } else qty.focus();
         refreshRows_();
       });
