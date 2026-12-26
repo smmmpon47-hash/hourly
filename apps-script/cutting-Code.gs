@@ -176,6 +176,11 @@ function pcs_(v) {
   return x >= 1 && x <= 20 ? Math.round(x) : 1;
 }
 
+// ชิ้น → ตัว (ปัดทศนิยม 1 ตำแหน่ง เผื่อส่งไม่ครบคู่)
+function toPc_(q, p) {
+  return p > 1 ? Math.round(q / p * 10) / 10 : q;
+}
+
 function masterMap_() {
   const map = {}, fc = fabricCol_();
   values_(SH_MASTER).forEach(r => {
@@ -284,7 +289,7 @@ function dashboard_(from, to) {
     needEmb: !!(master[lot] && master[lot].needEmb), needScr: !!(master[lot] && master[lot].needScr),
     line: (master[lot] && master[lot].line) || '',
     fabric: (master[lot] && master[lot].fabric) || '',
-    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embPcs: 0, scrPcs: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
+    cutAll: 0, cutRange: 0, emb: 0, scr: 0, embPcs: 0, scrPcs: 0, embPcsQty: 0, scrPcsQty: 0, embRet: 0, scrRet: 0, first: '', last: '', done: '', repair: 0
   });
 
   const daily = {};
@@ -310,31 +315,35 @@ function dashboard_(from, to) {
   values_(SH_SEND).forEach(r => {
     const d = dateStr_(r[1]), lot = norm_(r[2]);
     if (!lot) return;
-    const emb = Number(r[5]) || 0, scr = Number(r[6]) || 0;
+    // หน้ากรอกนับเป็นชิ้น · Dashboard แปลงกลับเป็นตัว (ชิ้น ÷ ชิ้นต่อตัวของแถวนั้น) ให้เทียบ Order ได้ตรง
+    const ep = pcs_(r[10]), sp = pcs_(r[11]);
+    const embPc = Number(r[5]) || 0, scrPc = Number(r[6]) || 0, emb = toPc_(embPc, ep), scr = toPc_(scrPc, sp);
     const L = getLot(lot, r[3], r[4]);
-    L.emb += emb; L.scr += scr;
-    if (emb > 0) L.embPcs = pcs_(r[10]);
-    if (scr > 0) L.scrPcs = pcs_(r[11]);
+    L.emb += emb; L.scr += scr; L.embPcsQty += embPc; L.scrPcsQty += scrPc;
+    if (embPc > 0) L.embPcs = ep;
+    if (scrPc > 0) L.scrPcs = sp;
     if (inRange(d)) send.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, emb: emb, scr: scr, by: String(r[7] || ''),
-      embVendor: String(r[8] || ''), scrVendor: String(r[9] || ''), embPcs: emb > 0 ? pcs_(r[10]) : 0, scrPcs: scr > 0 ? pcs_(r[11]) : 0 });
+      embVendor: String(r[8] || ''), scrVendor: String(r[9] || ''), embPcs: embPc > 0 ? ep : 0, scrPcs: scrPc > 0 ? sp : 0 });
   });
 
   const ret = [];
   values_(SH_RETURN).forEach(r => {
     const d = dateStr_(r[1]), lot = norm_(r[2]), q = Number(r[7]) || 0;
     if (!lot || !q) return;
-    const job = jobKey_(r[5]), L = getLot(lot, r[3], r[4]);
-    L[job + 'Ret'] += q;
+    const job = jobKey_(r[5]), L = getLot(lot, r[3], r[4]), qt = toPc_(q, L[job + 'Pcs']);
+    L[job + 'Ret'] += qt;
     if (inRange(d)) ret.push({ date: d, lot: lot, model: L.model, shipment: L.shipment, job: job, vendor: String(r[6] || '').trim() || 'ไม่ระบุร้าน',
-      qty: q, by: String(r[8] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
+      qty: qt, by: String(r[8] || ''), at: r[0] instanceof Date ? r[0].getTime() : 0 });
   });
 
   // ค้างที่ร้าน ณ ตอนนี้ (ไม่ขึ้นกับช่วงวันที่ที่เลือก)
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  // ยอดค้างที่ร้านแปลงเป็นตัวด้วยชิ้นต่อตัวล่าสุดของ LOT
+  const pcOf = x => (lots[x.lot] && lots[x.lot][x.job + 'Pcs']) || 1;
   const pending = shopTrack_().filter(x => x.sent > x.ret).map(x => ({
     lot: x.lot, model: (master[x.lot] && master[x.lot].model) || x.model, shipment: (master[x.lot] && master[x.lot].shipment) || x.shipment,
-    job: x.job, vendor: x.vendor, sent: x.sent, ret: x.ret, out: x.sent - x.ret,
+    job: x.job, vendor: x.vendor, sent: toPc_(x.sent, pcOf(x)), ret: toPc_(x.ret, pcOf(x)), out: toPc_(x.sent - x.ret, pcOf(x)), pcs: pcOf(x),
     since: x.oldest, days: x.oldest ? dayDiff(x.oldest, today) : 0, lastRet: x.lastRet
   })).sort((a, b) => b.days - a.days || b.out - a.out);
   const shopMap = {};
